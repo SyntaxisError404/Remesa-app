@@ -7,6 +7,28 @@
   // Contraseña única predeterminada (acepta cualquier nombre de usuario)
   const PREDETERMINED_PASSWORD = 'Torres$29';
   const AUTH_SESSION_KEY = 'remesastorres_auth_session_v1';
+  const THEME_STORAGE_KEY = 'remesastorres_theme_v1';
+
+  function applyTheme(isDark) {
+    document.documentElement.classList.toggle('dark', isDark);
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
+    } catch (_) {}
+    document.querySelectorAll('.theme-toggle-icon').forEach((el) => {
+      el.textContent = isDark ? 'light_mode' : 'dark_mode';
+    });
+    document.querySelectorAll('.theme-toggle-label').forEach((el) => {
+      el.textContent = isDark ? 'Modo claro' : 'Modo oscuro';
+    });
+  }
+
+  function initTheme() {
+    let saved = 'light';
+    try {
+      saved = localStorage.getItem(THEME_STORAGE_KEY) || 'light';
+    } catch (_) {}
+    applyTheme(saved === 'dark');
+  }
 
   const UIState = {
     currentView: 'inicio',
@@ -1506,6 +1528,13 @@
         return;
       }
 
+      const themeBtn = e.target.closest('[data-action="toggle-theme"]');
+      if (themeBtn) {
+        const isCurrentlyDark = document.documentElement.classList.contains('dark');
+        applyTheme(!isCurrentlyDark);
+        return;
+      }
+
       const syncRatesBtn = e.target.closest('[data-action="sync-rates"]');
       if (syncRatesBtn) {
         refreshRatesFromApi({ showNotice: true });
@@ -2018,6 +2047,7 @@
 
   // ---- Arranque ----
   document.addEventListener('DOMContentLoaded', () => {
+    initTheme();
     document.getElementById('login-biz-title').innerHTML = formatBrandHtml(Store.state.settings.businessName);
     document.getElementById('calc-sell-rate').value = Number(Store.state.settings.sellRate).toFixed(2);
     document.getElementById('calc-cost-rate').value = Number(Store.state.settings.costRate).toFixed(2);

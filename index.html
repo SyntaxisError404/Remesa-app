@@ -94,7 +94,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
     rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=2">
+  <link rel="stylesheet" href="css/styles.css?v=3">
 </head>
 
 <body class="bg-light-surface text-light-on-surface antialiased min-h-screen">
@@ -102,7 +102,11 @@
   <!-- =======================================================================
        PANTALLA DE LOGIN (Cualquier usuario + Contraseña predeterminada)
        ======================================================================= -->
-  <div id="login-screen" class="min-h-screen flex flex-col items-center justify-center px-page-margin py-8">
+  <div id="login-screen" class="relative min-h-screen flex flex-col items-center justify-center px-page-margin py-8">
+    <button type="button" data-action="toggle-theme" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema claro/oscuro"
+      class="absolute top-4 right-4 inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-card border border-light-outline text-light-on-surface hover:border-brand-orange transition-colors shadow-sm">
+      <span class="theme-toggle-icon material-symbols-outlined text-[20px]" aria-hidden="true">dark_mode</span>
+    </button>
     <div class="animate-view w-full max-w-[400px] flex flex-col gap-gutter-lg">
 
       <!-- Cabecera de Marca Oscura -->
@@ -236,6 +240,11 @@
             <span class="material-symbols-outlined text-[21px]">fact_check</span>
             <span>Tasas y Arqueo</span>
           </button>
+          <button type="button" data-action="toggle-theme"
+            class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg font-label text-label-lg text-light-on-surface-muted hover:bg-light-surface transition-colors">
+            <span class="theme-toggle-icon material-symbols-outlined text-[21px]">dark_mode</span>
+            <span class="theme-toggle-label">Modo oscuro</span>
+          </button>
           <button type="button" data-action="logout"
             class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg font-label text-label-lg text-error hover:bg-error-bg transition-colors">
             <span class="material-symbols-outlined text-[21px]">logout</span>
@@ -270,6 +279,11 @@
           </div>
 
           <div class="flex items-center gap-2">
+            <!-- Botón Modo Oscuro / Claro -->
+            <button type="button" data-action="toggle-theme" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema claro/oscuro"
+              class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface-card border border-light-outline text-light-on-surface hover:border-brand-orange transition-colors">
+              <span class="theme-toggle-icon material-symbols-outlined text-[21px]" aria-hidden="true">dark_mode</span>
+            </button>
             <!-- Botón Pendientes Por Cobrar/Pagar -->
             <button type="button" data-nav="cuentas" data-cuentas-tab="pendientes" aria-label="Cuentas pendientes"
               class="relative inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface-card border border-light-outline text-light-on-surface hover:border-brand-orange transition-colors">
@@ -1591,7 +1605,7 @@
   <!-- Scripts de la Aplicación (sin CORS en file://) -->
   <script src="js/data.js?v=2"></script>
   <script src="js/store.js?v=2"></script>
-  <script src="js/app.js?v=2"></script>
+  <script src="js/app.js?v=3"></script>
 </body>
 
 </html>

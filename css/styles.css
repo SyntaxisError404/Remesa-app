@@ -85,3 +85,57 @@
     padding: 24px !important;
   }
 }
+
+/* ==========================================================================
+   Modo Oscuro Global (Activado con clase .dark en <html>)
+   ========================================================================== */
+html.dark body,
+html.dark .bg-light-surface {
+  background-color: #121418 !important;
+  color: #F3F4F6 !important;
+}
+
+html.dark .bg-light-surface-card {
+  background-color: #1E2229 !important;
+}
+
+html.dark .text-light-on-surface {
+  color: #F3F4F6 !important;
+}
+
+html.dark .text-light-on-surface-muted {
+  color: #9CA3AF !important;
+}
+
+html.dark .border-light-outline {
+  border-color: #2E3440 !important;
+}
+
+html.dark .divide-light-outline > :not([hidden]) ~ :not([hidden]) {
+  border-color: #2E3440 !important;
+}
+
+html.dark .bg-surface-dark {
+  background-color: #15181E !important;
+  border: 1px solid #2E3440;
+}
+
+html.dark .bg-brand-orange-tint {
+  background-color: rgba(255, 107, 0, 0.16) !important;
+}
+
+html.dark .text-brand-orange-text {
+  color: #FF8C33 !important;
+}
+
+html.dark .hover\:bg-light-surface:hover {
+  background-color: #262B35 !important;
+}
+
+html.dark input,
+html.dark select,
+html.dark textarea {
+  color: #F3F4F6;
+  color-scheme: dark;
+}
+
