@@ -263,43 +263,42 @@
       <div id="view-inicio" class="app-view animate-view flex flex-col gap-gutter-lg">
 
         <!-- Top Greeting Header -->
-        <header class="px-page-margin lg:px-0 pt-5 lg:pt-0 pb-1 flex items-center justify-between gap-gutter-md">
-          <div class="flex items-center gap-gutter-md">
+        <header class="px-page-margin lg:px-0 pt-5 lg:pt-0 pb-1 flex items-center justify-between gap-2 sm:gap-gutter-md">
+          <div class="flex items-center gap-2.5 sm:gap-gutter-md min-w-0 flex-1">
             <div
-              class="w-11 h-11 rounded-full bg-surface-dark text-brand-orange-soft border border-light-outline flex items-center justify-center font-headline text-title-md shrink-0"
+              class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-surface-dark text-brand-orange-soft border border-light-outline flex items-center justify-center font-headline text-body-md sm:text-title-md shrink-0"
               id="header-avatar-initials">
               OP
             </div>
-            <div class="flex flex-col">
-              <span id="header-biz-subtitle" class="font-body text-body-sm text-light-on-surface-muted">Libro Mayor ·
-                Control de Cuentas</span>
-              <h1 id="header-operator-name" class="font-headline text-headline-md text-light-on-surface">OPERADOR
+            <div class="flex flex-col min-w-0 flex-1">
+              <span id="header-biz-subtitle" class="font-body text-[11px] sm:text-body-sm text-light-on-surface-muted truncate leading-tight">REMESAS TORRES</span>
+              <h1 id="header-operator-name" class="font-headline text-title-md sm:text-headline-md text-light-on-surface truncate leading-tight">OPERADOR
               </h1>
             </div>
           </div>
 
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <!-- Botón Modo Oscuro / Claro -->
             <button type="button" data-action="toggle-theme" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema claro/oscuro"
-              class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface-card border border-light-outline text-light-on-surface hover:border-brand-orange transition-colors">
-              <span class="theme-toggle-icon material-symbols-outlined text-[21px]" aria-hidden="true">dark_mode</span>
+              class="inline-flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-light-surface-card border border-light-outline text-light-on-surface hover:border-brand-orange transition-colors">
+              <span class="theme-toggle-icon material-symbols-outlined text-[19px] sm:text-[21px]" aria-hidden="true">dark_mode</span>
             </button>
             <!-- Botón Pendientes Por Cobrar/Pagar -->
             <button type="button" data-nav="cuentas" data-cuentas-tab="pendientes" aria-label="Cuentas pendientes"
-              class="relative inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface-card border border-light-outline text-light-on-surface hover:border-brand-orange transition-colors">
-              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">pending_actions</span>
+              class="relative inline-flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-light-surface-card border border-light-outline text-light-on-surface hover:border-brand-orange transition-colors">
+              <span class="material-symbols-outlined text-[19px] sm:text-[22px]" aria-hidden="true">pending_actions</span>
               <span id="header-pending-dot" hidden
-                class="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-brand-orange"></span>
+                class="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-brand-orange"></span>
             </button>
             <!-- Botón Tasas y Arqueo -->
             <button type="button" data-nav="cierre" aria-label="Tasas y Cierre de Caja"
-              class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface-card border border-light-outline text-light-on-surface hover:border-brand-orange transition-colors">
-              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">tune</span>
+              class="inline-flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-light-surface-card border border-light-outline text-light-on-surface hover:border-brand-orange transition-colors">
+              <span class="material-symbols-outlined text-[19px] sm:text-[22px]" aria-hidden="true">tune</span>
             </button>
             <!-- Botón Cerrar Sesión Rápido -->
             <button type="button" data-action="logout" title="Cerrar sesión" aria-label="Cerrar sesión"
-              class="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface-card border border-light-outline text-error hover:bg-error-bg transition-colors">
-              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">logout</span>
+              class="lg:hidden inline-flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-light-surface-card border border-light-outline text-error hover:bg-error-bg transition-colors">
+              <span class="material-symbols-outlined text-[18px] sm:text-[20px]" aria-hidden="true">logout</span>
             </button>
           </div>
         </header>
@@ -1605,7 +1604,7 @@
   <!-- Scripts de la Aplicación (sin CORS en file://) -->
   <script src="js/data.js?v=2"></script>
   <script src="js/store.js?v=2"></script>
-  <script src="js/app.js?v=3"></script>
+  <script src="js/app.js?v=4"></script>
 </body>
 
 </html>

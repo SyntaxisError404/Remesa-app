@@ -204,7 +204,8 @@
     if (loginBizEl) loginBizEl.innerHTML = formatBrandHtml(settings.businessName);
     document.getElementById('sidebar-biz-name').innerHTML = formatBrandHtml(settings.businessName);
     document.getElementById('header-operator-name').textContent = upperOperator;
-    document.getElementById('header-biz-subtitle').textContent = `${settings.businessName} · Control Contable`;
+    document.getElementById('header-biz-subtitle').innerHTML =
+      `${escapeHtml(settings.businessName)}<span class="hidden sm:inline"> · Control Contable</span>`;
     document.getElementById('header-avatar-initials').textContent = getInitials(upperOperator);
 
     const spread = (Number(settings.costRate) - Number(settings.sellRate)).toFixed(2);
