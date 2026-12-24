@@ -1985,17 +1985,79 @@
         : 'Acta de cierre diario guardada sin descuadres.');
     });
 
-    // Respaldo JSON / Restaurar / Reset
-    document.getElementById('btn-backup-json')?.addEventListener('click', () => {
+    // Copia de seguridad (Guardar / Compartir / Restaurar / Resumen del día / Borrado protegido)
+    const buildBackupFilename = () => `Copia-Remesas-Torres-${new Date().toISOString().slice(0, 10)}.remesas`;
+
+    const downloadBackupFile = () => {
       const dataStr = JSON.stringify(Store.state, null, 2);
       const blob = new Blob([dataStr], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `respaldo-remesastorres-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = buildBackupFilename();
       a.click();
       URL.revokeObjectURL(url);
-      showToast('Copia de seguridad JSON descargada.');
+      showToast('Copia de seguridad guardada en tus descargas.');
+    };
+
+    document.getElementById('btn-backup-json')?.addEventListener('click', downloadBackupFile);
+
+    document.getElementById('btn-share-backup')?.addEventListener('click', async () => {
+      const dataStr = JSON.stringify(Store.state, null, 2);
+      const fileName = buildBackupFilename();
+      const file = new File([dataStr], fileName, { type: 'application/json' });
+
+      if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+        try {
+          await navigator.share({
+            title: 'Copia de seguridad — REMESAS TORRES',
+            text: `Copia de mis cuentas y clientes (${new Date().toLocaleDateString('es-VE')})`,
+            files: [file]
+          });
+          showToast('Copia compartida correctamente.');
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      downloadBackupFile();
+    });
+
+    document.getElementById('btn-share-daily-summary')?.addEventListener('click', async () => {
+      const metrics = Store.getMetrics('today');
+      const { settings, accounts } = Store.state;
+      const lines = [
+        `*${String(settings.businessName || 'REMESAS TORRES').toUpperCase()} — RESUMEN DEL DÍA*`,
+        `Fecha: ${new Date().toLocaleDateString('es-VE')}`,
+        `Operador: ${String(settings.operatorName || 'OPERADOR').toUpperCase()}`,
+        `--------------------------`,
+        `Operaciones hoy: ${metrics.periodOpsCount}`,
+        `Volumen operado: $${fmtNum(metrics.periodVolumeUsd)} USD`,
+        `Ganancia estimada: ${fmtSignedUsd(metrics.periodProfitUsd)}`,
+        `Por cobrar: $${fmtNum(metrics.receivableUsd)} USD`,
+        `Por pagar: ${fmtNum(metrics.payableVes)} VES`,
+        `--------------------------`,
+        `Saldos en cuentas:`
+      ];
+      accounts.forEach((a) => {
+        lines.push(`• ${a.name}: ${fmtCurrency(a.balance, a.currency)}`);
+      });
+      const summaryText = lines.join('\n');
+
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: 'Resumen del día — REMESAS TORRES',
+            text: summaryText
+          });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      navigator.clipboard.writeText(summaryText).then(() => {
+        showToast('Resumen del día copiado para pegar en WhatsApp.');
+      });
     });
 
     document.getElementById('input-restore-json')?.addEventListener('change', (e) => {
@@ -2006,9 +2068,9 @@
         try {
           const parsed = JSON.parse(reader.result);
           Store.importBackup(parsed);
-          showToast('Base contable restaurada con éxito.');
+          showToast('Tus cuentas y datos fueron restaurados.');
         } catch (err) {
-          alert('No se pudo importar el archivo JSON: ' + err.message);
+          alert('El archivo seleccionado no es una copia válida de Remesas Torres.');
         }
       };
       reader.readAsText(file);
@@ -2016,12 +2078,16 @@
     });
 
     document.getElementById('btn-reset-demo')?.addEventListener('click', () => {
-      if (confirm('¿Seguro que deseas vaciar todas las cuentas, clientes y asientos registrados en este navegador?')) {
-        Store.clearAllData();
-        syncRegisterAccountOptions();
-        updateDashboardCalculator();
-        showToast('Todos los registros fueron vaciados en cero.');
+      const passCheck = prompt('Para borrar todas tus cuentas, clientes y movimientos, ingresa tu contraseña de acceso:');
+      if (passCheck === null) return;
+      if (passCheck !== PREDETERMINED_PASSWORD) {
+        showToast('Contraseña incorrecta. No se borró ningún dato.');
+        return;
       }
+      Store.clearAllData();
+      syncRegisterAccountOptions();
+      updateDashboardCalculator();
+      showToast('Todos los registros fueron borrados.');
     });
   }
 

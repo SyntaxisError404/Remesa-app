@@ -1157,36 +1157,54 @@
               </button>
             </form>
 
-            <!-- Respaldo Local y Restauración -->
+            <!-- Copia de seguridad y Sesión (Lenguaje claro para móvil) -->
             <section
-              class="bg-light-surface-card border border-light-outline rounded-lg p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
-              <h2 class="font-title text-title-md text-light-on-surface">Respaldo de base contable</h2>
-              <p class="font-body text-body-sm text-light-on-surface-muted">Tus cuentas se guardan en este navegador.
-                Descarga copias JSON periódicas para respaldar tu contabilidad.</p>
+              class="bg-light-surface-card border border-light-outline rounded-lg p-gutter-lg shadow-sm flex flex-col gap-3">
+              <div class="flex flex-col gap-0.5">
+                <h2 class="font-title text-title-md text-light-on-surface">Copia de seguridad</h2>
+                <p class="font-body text-body-sm text-light-on-surface-muted">Guarda una copia de tus cuentas y clientes
+                  para no perderlos si cambias de celular.</p>
+              </div>
 
-              <div class="grid grid-cols-2 gap-gutter-sm pt-1">
+              <button type="button" id="btn-share-backup"
+                class="w-full inline-flex items-center justify-center gap-2 bg-brand-orange-tint hover:bg-brand-orange text-brand-orange-text hover:text-light-on-primary font-label text-label-md py-3 px-3 rounded-lg transition-colors">
+                <span class="material-symbols-outlined text-[19px]">share</span>
+                <span>Enviar copia por WhatsApp / Drive</span>
+              </button>
+
+              <div class="grid grid-cols-2 gap-2.5">
                 <button type="button" id="btn-backup-json"
-                  class="inline-flex items-center justify-center gap-1.5 bg-light-surface hover:bg-light-outline/60 border border-light-outline text-light-on-surface font-label text-label-md py-2.5 px-3 rounded-lg">
-                  <span class="material-symbols-outlined text-[18px]">save</span>
-                  <span>Descargar JSON</span>
+                  class="inline-flex items-center justify-center gap-1.5 bg-light-surface hover:bg-light-outline/60 border border-light-outline text-light-on-surface font-label text-label-md py-2.5 px-3 rounded-lg transition-colors">
+                  <span class="material-symbols-outlined text-[18px]">download</span>
+                  <span>Guardar copia</span>
                 </button>
                 <label
-                  class="inline-flex items-center justify-center gap-1.5 bg-light-surface hover:bg-light-outline/60 border border-light-outline text-light-on-surface font-label text-label-md py-2.5 px-3 rounded-lg cursor-pointer">
-                  <span class="material-symbols-outlined text-[18px]">upload_file</span>
-                  <span>Importar JSON</span>
-                  <input id="input-restore-json" type="file" accept=".json,application/json" class="sr-only">
+                  class="inline-flex items-center justify-center gap-1.5 bg-light-surface hover:bg-light-outline/60 border border-light-outline text-light-on-surface font-label text-label-md py-2.5 px-3 rounded-lg cursor-pointer transition-colors">
+                  <span class="material-symbols-outlined text-[18px]">restore</span>
+                  <span>Restaurar copia</span>
+                  <input id="input-restore-json" type="file" accept=".remesas,.json,application/json" class="sr-only">
                 </label>
               </div>
 
-              <button type="button" id="btn-reset-demo"
-                class="mt-1 w-full bg-light-surface-card border border-light-outline text-light-on-surface-muted hover:bg-light-surface font-label text-label-md py-2.5 rounded-lg transition-colors">
-                Vaciar todos los registros (Reiniciar en cero)
+              <button type="button" id="btn-share-daily-summary"
+                class="w-full inline-flex items-center justify-center gap-2 bg-light-surface hover:bg-light-outline/60 border border-light-outline text-light-on-surface font-label text-label-md py-2.5 px-3 rounded-lg transition-colors">
+                <span class="material-symbols-outlined text-[18px]">summarize</span>
+                <span>Compartir resumen del día</span>
               </button>
+            </section>
 
+            <!-- Sesión y Zona de Reinicio -->
+            <section
+              class="bg-light-surface-card border border-light-outline rounded-lg p-gutter-lg shadow-sm flex flex-col gap-2.5">
               <button type="button" data-action="logout"
-                class="mt-1 w-full inline-flex items-center justify-center gap-2 bg-light-surface-card border border-light-outline text-error hover:bg-error-bg font-label text-label-lg py-3 rounded-lg transition-colors">
+                class="w-full inline-flex items-center justify-center gap-2 bg-light-surface border border-light-outline text-error hover:bg-error-bg font-label text-label-lg py-3 rounded-lg transition-colors">
                 <span class="material-symbols-outlined text-[19px]" aria-hidden="true">logout</span>
                 <span>Cerrar sesión</span>
+              </button>
+
+              <button type="button" id="btn-reset-demo"
+                class="w-full text-center font-body text-body-sm text-light-on-surface-muted hover:text-error py-1.5 transition-colors">
+                Borrar todo y empezar de cero
               </button>
             </section>
           </div>
@@ -1597,7 +1615,7 @@
   <!-- Scripts de la Aplicación (sin CORS en file://) -->
   <script src="js/data.js?v=2"></script>
   <script src="js/store.js?v=2"></script>
-  <script src="js/app.js?v=8"></script>
+  <script src="js/app.js?v=9"></script>
 </body>
 
 </html>
