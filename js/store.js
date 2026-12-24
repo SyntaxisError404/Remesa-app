@@ -25,6 +25,9 @@
             ...defaults.settings,
             ...(parsed.settings || {})
           };
+          if (parsed.settings.businessName === 'VíaPay Control') {
+            parsed.settings.businessName = 'REMESASTORRES';
+          }
           parsed.marketRates = {
             ...defaults.marketRates,
             ...(parsed.marketRates || {})

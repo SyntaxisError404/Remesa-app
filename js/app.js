@@ -1898,7 +1898,7 @@
         costRate,
         defaultFeeUsd,
         dailyGoalUsd,
-        businessName: document.getElementById('set-biz-name').value.trim() || 'VíaPay Control',
+        businessName: document.getElementById('set-biz-name').value.trim() || 'REMESASTORRES',
         operatorName: (document.getElementById('set-op-name').value.trim() || 'OPERADOR').toUpperCase()
       });
 
@@ -1972,7 +1972,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `respaldo-remesapp-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `respaldo-remesastorres-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
       showToast('Copia de seguridad JSON descargada.');

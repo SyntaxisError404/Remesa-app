@@ -7,7 +7,7 @@
   window.RemesApp.getDefaultState = function () {
     return {
       settings: {
-        businessName: 'VíaPay Control',
+        businessName: 'REMESASTORRES',
         operatorName: 'OPERADOR',
         operatorRole: 'Libro Mayor · USD / VES',
         sellRate: 0.00,              // Se actualiza en vivo desde DolarApi (BCV)
