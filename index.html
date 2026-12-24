@@ -418,11 +418,11 @@
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
                 <span id="dolarapi-status-dot" class="w-2 h-2 rounded-full bg-warning shrink-0"></span>
-                <span class="font-label text-label-md text-light-on-surface truncate">Dólar del día (Venezuela)</span>
+                <span class="font-label text-label-md text-light-on-surface truncate">Dólar del día</span>
               </div>
-              <div class="flex items-center gap-2 shrink-0">
+              <div class="flex items-center gap-1.5 shrink-0">
                 <span id="dolarapi-updated-label"
-                  class="font-body text-[11px] text-light-on-surface-muted tabular-nums">Sincronizando...</span>
+                  class="font-body text-[11px] text-light-on-surface-muted tabular-nums whitespace-nowrap">Sincronizando...</span>
                 <button type="button" data-action="sync-rates" title="Actualizar tasas ahora"
                   aria-label="Actualizar tasas DolarApi"
                   class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-light-surface hover:bg-brand-orange-tint text-brand-orange-text border border-light-outline transition-colors">
@@ -431,21 +431,23 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-3 gap-gutter-sm">
-              <div class="bg-light-surface rounded-md px-3 py-2 flex flex-col">
-                <span class="font-label text-[11px] text-light-on-surface-muted">BCV Oficial</span>
+            <div class="grid grid-cols-3 gap-2">
+              <div class="bg-light-surface rounded-md px-2.5 py-2 flex flex-col justify-between gap-0.5 min-w-0">
+                <span class="font-label text-[11px] text-light-on-surface-muted truncate">BCV Oficial</span>
                 <span id="dolarapi-bcv-val"
-                  class="font-mono text-mono-md font-semibold text-light-on-surface tabular-nums">-- Bs</span>
+                  class="font-mono text-[12px] sm:text-mono-md font-semibold text-light-on-surface tabular-nums whitespace-nowrap">-- Bs</span>
               </div>
-              <div class="bg-light-surface rounded-md px-3 py-2 flex flex-col">
-                <span class="font-label text-[11px] text-light-on-surface-muted">Paralelo</span>
+              <div class="bg-light-surface rounded-md px-2.5 py-2 flex flex-col justify-between gap-0.5 min-w-0">
+                <span class="font-label text-[11px] text-light-on-surface-muted truncate">Paralelo</span>
                 <span id="dolarapi-par-val"
-                  class="font-mono text-mono-md font-semibold text-brand-orange-text tabular-nums">-- Bs</span>
+                  class="font-mono text-[12px] sm:text-mono-md font-semibold text-brand-orange-text tabular-nums whitespace-nowrap">-- Bs</span>
               </div>
-              <div class="bg-light-surface rounded-md px-3 py-2 flex flex-col">
-                <span class="font-label text-[11px] text-light-on-surface-muted">Brecha</span>
-                <span id="dolarapi-gap-val"
-                  class="font-mono text-mono-md text-light-on-surface-muted tabular-nums">--</span>
+              <div class="bg-light-surface rounded-md px-2.5 py-2 flex flex-col justify-between gap-0.5 min-w-0">
+                <span class="font-label text-[11px] text-light-on-surface-muted truncate">Brecha</span>
+                <div class="flex items-baseline gap-1 min-w-0">
+                  <span id="dolarapi-gap-val"
+                    class="font-mono text-[12px] sm:text-mono-md font-semibold text-light-on-surface-muted tabular-nums whitespace-nowrap">--</span>
+                </div>
               </div>
             </div>
           </section>
@@ -488,11 +490,11 @@
             <!-- Calculadora de Cotización y Ganancia (Adaptada para Operador) -->
             <section aria-labelledby="calc-heading"
               class="lg:col-span-5 bg-light-surface-card border border-light-outline rounded-lg p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
-              <header class="flex items-center justify-between gap-gutter-sm">
+              <header class="flex flex-wrap items-center justify-between gap-2">
                 <h2 id="calc-heading" class="font-title text-title-md text-light-on-surface">Simulador de margen</h2>
                 <button type="button" data-nav="cierre" id="calc-rate-badge"
-                  class="font-mono text-mono-md text-brand-orange-text bg-brand-orange-tint px-2.5 py-1 rounded-full tabular-nums hover:opacity-80">
-                  Venta -- · Costo --
+                  class="font-mono text-[11px] sm:text-[12px] text-brand-orange-text bg-brand-orange-tint px-2.5 py-1 rounded-full tabular-nums whitespace-nowrap hover:opacity-80">
+                  -- / -- Bs
                 </button>
               </header>
 
@@ -1604,7 +1606,7 @@
   <!-- Scripts de la Aplicación (sin CORS en file://) -->
   <script src="js/data.js?v=2"></script>
   <script src="js/store.js?v=2"></script>
-  <script src="js/app.js?v=4"></script>
+  <script src="js/app.js?v=5"></script>
 </body>
 
 </html>

@@ -253,9 +253,11 @@
         const diff = par - bcv;
         const pct = ((diff / bcv) * 100).toFixed(1);
         const sign = diff >= 0 ? '+' : '';
-        gapEl.textContent = `${sign}${diff.toFixed(2)} (${sign}${pct}%)`;
+        gapEl.textContent = `${sign}${pct}%`;
+        gapEl.title = `Diferencia: ${sign}${fmtNum(diff)} Bs (${sign}${pct}%)`;
       } else {
         gapEl.textContent = '--';
+        gapEl.title = '';
       }
     }
 
@@ -367,7 +369,7 @@
     document.getElementById('metric-payable').textContent = payText;
 
     document.getElementById('calc-rate-badge').textContent =
-      `Venta ${fmtNum(settings.sellRate)} · Costo ${fmtNum(settings.costRate)}`;
+      `${fmtNum(settings.sellRate)} / ${fmtNum(settings.costRate)} Bs`;
 
     // Últimos 5 movimientos
     const recentContainer = document.getElementById('dashboard-recent-list');
