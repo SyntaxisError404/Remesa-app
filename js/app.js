@@ -199,6 +199,65 @@
     });
   }
 
+  function setupDigitsOnlyInputs() {
+    document.addEventListener('keydown', (e) => {
+      const el = e.target.closest('[data-digits-only]');
+      if (!el) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const allowedNav = ['Backspace', 'Delete', 'Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'];
+      if (allowedNav.includes(e.key)) return;
+      if (!/^\d$/.test(e.key)) {
+        e.preventDefault();
+        return;
+      }
+      const limit = parseInt(el.dataset.digitsOnly, 10) || 0;
+      const selLen = Math.abs((el.selectionEnd ?? 0) - (el.selectionStart ?? 0));
+      if (limit > 0 && el.value.length >= limit && selLen === 0) {
+        e.preventDefault();
+      }
+    });
+
+    document.addEventListener('input', (e) => {
+      const el = e.target.closest('[data-digits-only]');
+      if (!el) return;
+      const limit = parseInt(el.dataset.digitsOnly, 10) || 0;
+      let clean = el.value.replace(/\D/g, '');
+      if (limit > 0) clean = clean.slice(0, limit);
+      if (el.value !== clean) {
+        el.value = clean;
+      }
+    });
+  }
+
+  function syncClientAccountRules() {
+    const method = document.getElementById('cli-method')?.value || 'Pago Móvil';
+    const accInp = document.getElementById('cli-account');
+    const accLbl = document.getElementById('cli-account-label');
+    if (!accInp || !accLbl) return;
+
+    if (method === 'Pago Móvil') {
+      accLbl.textContent = 'Teléfono PM (11 dígitos)';
+      accInp.dataset.digitsOnly = '11';
+      accInp.maxLength = 11;
+      accInp.inputMode = 'numeric';
+      accInp.placeholder = 'Ej. 04145550192';
+      accInp.value = accInp.value.replace(/\D/g, '').slice(0, 11);
+    } else if (method === 'Transferencia') {
+      accLbl.textContent = 'Nro. Cuenta (20 dígitos)';
+      accInp.dataset.digitsOnly = '20';
+      accInp.maxLength = 20;
+      accInp.inputMode = 'numeric';
+      accInp.placeholder = 'Ej. 01340000112233445566';
+      accInp.value = accInp.value.replace(/\D/g, '').slice(0, 20);
+    } else {
+      accLbl.textContent = 'Correo, usuario o detalle';
+      delete accInp.dataset.digitsOnly;
+      accInp.removeAttribute('maxlength');
+      accInp.inputMode = 'text';
+      accInp.placeholder = method === 'Efectivo' ? 'Ej. Entrega en efectivo' : 'Ej. correo@zelle.com';
+    }
+  }
+
   function fmtCurrency(amount, currency) {
     const val = Number(amount) || 0;
     if (currency === 'VES') {
@@ -1562,12 +1621,13 @@
     document.getElementById('modal-client-title').textContent = cli ? 'Editar cliente' : 'Nuevo cliente / destino';
     document.getElementById('cli-id').value = cli ? cli.id : '';
     document.getElementById('cli-name').value = cli ? cli.name : '';
-    document.getElementById('cli-phone').value = cli ? cli.phone : '';
+    document.getElementById('cli-phone').value = cli ? String(cli.phone || '').replace(/\D/g, '').slice(0, 11) : '';
     document.getElementById('cli-recipient').value = cli ? cli.recipientName : '';
     document.getElementById('cli-bank').value = cli ? cli.bank : 'Banesco';
     document.getElementById('cli-method').value = cli ? cli.paymentMethod : 'Pago Móvil';
-    document.getElementById('cli-doc').value = cli ? cli.docId : '';
+    document.getElementById('cli-doc').value = cli ? String(cli.docId || '').replace(/\D/g, '').slice(0, 9) : '';
     document.getElementById('cli-account').value = cli ? cli.accountDetail : '';
+    syncClientAccountRules();
     openModal('modal-client');
   }
 
@@ -2118,18 +2178,46 @@
       renderClientsDirectory();
     });
 
+    document.getElementById('cli-method')?.addEventListener('change', syncClientAccountRules);
+
     // Modal Cliente Submit
     document.getElementById('form-client')?.addEventListener('submit', (e) => {
       e.preventDefault();
+      const phoneVal = document.getElementById('cli-phone').value.trim();
+      const docVal = document.getElementById('cli-doc').value.trim();
+      const methodVal = document.getElementById('cli-method').value;
+      const accountVal = document.getElementById('cli-account').value.trim();
+
+      if (phoneVal && phoneVal.length !== 11) {
+        showToast('El teléfono debe tener exactamente 11 dígitos.');
+        document.getElementById('cli-phone')?.focus();
+        return;
+      }
+      if (docVal && docVal.length < 6) {
+        showToast('La cédula debe tener entre 6 y 9 dígitos.');
+        document.getElementById('cli-doc')?.focus();
+        return;
+      }
+      if (methodVal === 'Pago Móvil' && accountVal.length !== 11) {
+        showToast('El teléfono de Pago Móvil debe tener 11 dígitos.');
+        document.getElementById('cli-account')?.focus();
+        return;
+      }
+      if (methodVal === 'Transferencia' && accountVal.length !== 20) {
+        showToast('El número de cuenta bancaria debe tener 20 dígitos.');
+        document.getElementById('cli-account')?.focus();
+        return;
+      }
+
       const saved = Store.addOrUpdateClient({
         id: document.getElementById('cli-id').value || null,
         name: document.getElementById('cli-name').value,
-        phone: document.getElementById('cli-phone').value,
+        phone: phoneVal,
         recipientName: document.getElementById('cli-recipient').value,
         bank: document.getElementById('cli-bank').value,
-        paymentMethod: document.getElementById('cli-method').value,
-        docId: document.getElementById('cli-doc').value,
-        accountDetail: document.getElementById('cli-account').value
+        paymentMethod: methodVal,
+        docId: docVal,
+        accountDetail: accountVal
       });
       closeModal('modal-client');
       showToast(`Cliente ${saved.name} guardado.`);
@@ -2463,6 +2551,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     initTheme();
     setupMoneyInputs();
+    setupDigitsOnlyInputs();
     document.getElementById('login-biz-title').innerHTML = formatBrandHtml(Store.state.settings.businessName);
     setMoneyInput(document.getElementById('calc-sell-rate'), Store.state.settings.sellRate);
     setMoneyInput(document.getElementById('calc-cost-rate'), Store.state.settings.costRate);

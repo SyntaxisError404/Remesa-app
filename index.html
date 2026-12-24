@@ -846,13 +846,13 @@
               class="bg-light-surface-card border border-light-outline rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
                 <label class="flex flex-col gap-1">
-                  <span class="font-label text-label-md text-light-on-surface">Referencia cobro (Zelle/Binance)</span>
-                  <input id="reg-ref-in" type="text" placeholder="Ej. ZELLE-884120"
+                  <span class="font-label text-label-md text-light-on-surface">Referencia cobro (solo números)</span>
+                  <input id="reg-ref-in" type="text" inputmode="numeric" data-digits-only="0" placeholder="Ej. 88412093"
                     class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-mono text-mono-md text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
                 </label>
                 <label class="flex flex-col gap-1">
-                  <span class="font-label text-label-md text-light-on-surface">Referencia pago (Pago Móvil/Banco)</span>
-                  <input id="reg-ref-out" type="text" placeholder="Ej. PM-0092184"
+                  <span class="font-label text-label-md text-light-on-surface">Referencia pago (solo números)</span>
+                  <input id="reg-ref-out" type="text" inputmode="numeric" data-digits-only="0" placeholder="Ej. 00921845"
                     class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-mono text-mono-md text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
                 </label>
               </div>
@@ -1373,9 +1373,9 @@
               class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-body text-body-md">
           </label>
           <label class="flex flex-col gap-1">
-            <span class="font-label text-label-md text-light-on-surface">Teléfono / WhatsApp</span>
-            <input id="cli-phone" type="text" placeholder="Ej. +1 786-555-0192"
-              class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-body text-body-md">
+            <span class="font-label text-label-md text-light-on-surface">Teléfono / WhatsApp (11 dígitos)</span>
+            <input id="cli-phone" type="tel" inputmode="numeric" maxlength="11" data-digits-only="11" placeholder="Ej. 04145550192"
+              class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-mono text-mono-md">
           </label>
         </div>
 
@@ -1412,14 +1412,14 @@
 
         <div class="grid grid-cols-2 gap-gutter-sm">
           <label class="flex flex-col gap-1">
-            <span class="font-label text-label-md text-light-on-surface">Cédula / RIF</span>
-            <input id="cli-doc" type="text" placeholder="Ej. V-19.482.310"
-              class="w-full bg-light-surface border border-light-outline rounded-md px-3 py-2.5 font-body text-body-md">
+            <span class="font-label text-label-md text-light-on-surface">Cédula (solo números)</span>
+            <input id="cli-doc" type="text" inputmode="numeric" maxlength="9" data-digits-only="9" placeholder="Ej. 19482310"
+              class="w-full bg-light-surface border border-light-outline rounded-md px-3 py-2.5 font-mono text-mono-md">
           </label>
           <label class="flex flex-col gap-1">
-            <span class="font-label text-label-md text-light-on-surface">Teléfono PM o Cuenta</span>
-            <input id="cli-account" type="text" required placeholder="Ej. 0414-555-0192"
-              class="w-full bg-light-surface border border-light-outline rounded-md px-3 py-2.5 font-body text-body-md">
+            <span id="cli-account-label" class="font-label text-label-md text-light-on-surface">Teléfono PM (11 dígitos)</span>
+            <input id="cli-account" type="text" inputmode="numeric" maxlength="11" data-digits-only="11" required placeholder="Ej. 04145550192"
+              class="w-full bg-light-surface border border-light-outline rounded-md px-3 py-2.5 font-mono text-mono-md">
           </label>
         </div>
 
@@ -1516,8 +1516,8 @@
             class="w-full bg-light-surface-card border border-light-outline rounded-md px-3 py-2 font-mono text-mono-md">
         </div>
 
-        <input id="ex-ref" type="text" placeholder="Referencia P2P o nota (ej. Orden Binance #9182)"
-          class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-body text-body-md">
+        <input id="ex-ref" type="text" inputmode="numeric" data-digits-only="0" placeholder="Número de referencia P2P (solo números)"
+          class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-mono text-mono-md">
 
         <button type="submit"
           class="w-full bg-brand-orange hover:bg-brand-orange-soft text-light-on-primary font-label text-label-lg py-3.5 rounded-lg">
@@ -1609,8 +1609,8 @@
         </label>
 
         <label class="flex flex-col gap-1">
-          <span class="font-label text-label-md text-light-on-surface">Referencia de confirmación</span>
-          <input id="settle-ref" type="text" required placeholder="Ej. ZELLE-11293 / PM-99402"
+          <span class="font-label text-label-md text-light-on-surface">Referencia de pago (solo números)</span>
+          <input id="settle-ref" type="text" inputmode="numeric" data-digits-only="0" required placeholder="Ej. 11293847"
             class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-mono text-mono-md">
         </label>
 
@@ -1689,7 +1689,7 @@
   <!-- Scripts de la Aplicación (sin CORS en file://) -->
   <script src="js/data.js?v=2"></script>
   <script src="js/store.js?v=3"></script>
-  <script src="js/app.js?v=13"></script>
+  <script src="js/app.js?v=14"></script>
 </body>
 
 </html>
