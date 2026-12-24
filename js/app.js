@@ -1684,16 +1684,28 @@
       desc: 'Cuando cierres un envío, toca Asentar. Elige monto, cliente y cuentas: la app suma la entrada, resta la salida, calcula tu ganancia privada y genera un recibo limpio para WhatsApp.',
       tryLabel: 'Ir a Asentar una remesa',
       visual: `
-        <div class="bg-light-surface border border-light-outline rounded-lg p-3.5 flex flex-col gap-2">
-          <div class="grid grid-cols-4 gap-1">
-            <div class="h-1.5 rounded-full bg-brand-orange"></div>
-            <div class="h-1.5 rounded-full bg-brand-orange"></div>
-            <div class="h-1.5 rounded-full bg-brand-orange"></div>
-            <div class="h-1.5 rounded-full bg-brand-orange"></div>
+        <div class="bg-light-surface border border-light-outline rounded-lg p-3.5 flex flex-col gap-2.5">
+          <div class="grid grid-cols-4 gap-1.5 text-center">
+            <div class="flex flex-col gap-1">
+              <div class="h-1.5 rounded-full bg-brand-orange"></div>
+              <span class="font-label text-[10px] text-light-on-surface-muted truncate">1. Monto</span>
+            </div>
+            <div class="flex flex-col gap-1">
+              <div class="h-1.5 rounded-full bg-brand-orange"></div>
+              <span class="font-label text-[10px] text-light-on-surface-muted truncate">2. Cliente</span>
+            </div>
+            <div class="flex flex-col gap-1">
+              <div class="h-1.5 rounded-full bg-brand-orange"></div>
+              <span class="font-label text-[10px] text-light-on-surface-muted truncate">3. Cuentas</span>
+            </div>
+            <div class="flex flex-col gap-1">
+              <div class="h-1.5 rounded-full bg-brand-orange"></div>
+              <span class="font-label text-[10px] text-light-on-surface-muted truncate">4. Ref.</span>
+            </div>
           </div>
-          <div class="flex items-center justify-between pt-1">
-            <span class="font-body text-body-sm text-light-on-surface">1. Monto → 2. Cliente → 3. Cuentas → 4. Ref.</span>
-            <span class="bg-success-bg text-success font-label text-[11px] px-2 py-0.5 rounded-full">Recibo WhatsApp</span>
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-light-outline">
+            <span class="font-body text-body-sm text-light-on-surface truncate">Al guardar genera recibo</span>
+            <span class="bg-success-bg text-success font-label text-[11px] px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0">WhatsApp / PDF</span>
           </div>
         </div>
       `,
@@ -1724,14 +1736,14 @@
       tryLabel: 'Ir a Cajas y Fondeos',
       visual: `
         <div class="bg-light-surface border border-light-outline rounded-lg p-3.5 flex items-center justify-between gap-2">
-          <div class="flex flex-col">
-            <span class="font-label text-[11px] text-error">Sale: Binance USDT</span>
-            <span class="font-mono text-body-sm font-semibold text-light-on-surface">-$500,00 USDT</span>
+          <div class="flex flex-col min-w-0">
+            <span class="font-label text-[11px] text-error truncate">Sale: Binance USDT</span>
+            <span class="font-mono text-[12px] sm:text-body-sm font-semibold text-light-on-surface tabular-nums whitespace-nowrap">-$500,00 USDT</span>
           </div>
-          <span class="material-symbols-outlined text-brand-orange-text">arrow_forward</span>
-          <div class="flex flex-col text-right">
-            <span class="font-label text-[11px] text-success">Entra: Banco VES</span>
-            <span class="font-mono text-body-sm font-semibold text-light-on-surface">+549.900,00 VES</span>
+          <span class="material-symbols-outlined text-brand-orange-text text-[18px] shrink-0">arrow_forward</span>
+          <div class="flex flex-col text-right min-w-0">
+            <span class="font-label text-[11px] text-success truncate">Entra: Banco VES</span>
+            <span class="font-mono text-[12px] sm:text-body-sm font-semibold text-light-on-surface tabular-nums whitespace-nowrap">+549.900,00 Bs</span>
           </div>
         </div>
       `,
