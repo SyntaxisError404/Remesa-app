@@ -45,11 +45,157 @@
     auditRealBalances: {} // { [accountId]: number }
   };
 
-  // ---- Formateadores ----
+  // ---- Formateadores (Miles con '.' y Decimales con ',') ----
   function fmtNum(n) {
-    return (Number(n) || 0).toLocaleString('en-US', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
+    const num = Number(n) || 0;
+    const fixed = Math.abs(num).toFixed(2);
+    const [intPart, decPart] = fixed.split('.');
+    const withDots = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return `${num < 0 ? '-' : ''}${withDots},${decPart}`;
+  }
+
+  function parseMoney(val) {
+    if (typeof val === 'number') return isNaN(val) ? 0 : val;
+    let str = String(val || '').trim();
+    if (!str) return 0;
+    if (str.includes(',')) {
+      str = str.replace(/\./g, '').replace(',', '.');
+    } else {
+      const dotParts = str.split('.');
+      if (dotParts.length > 2 || (dotParts.length === 2 && dotParts[1].length === 3)) {
+        str = str.replace(/\./g, '');
+      }
+    }
+    const num = parseFloat(str.replace(/[^\d.-]/g, ''));
+    return isNaN(num) ? 0 : num;
+  }
+
+  function setMoneyInput(el, num) {
+    if (!el) return;
+    el.value = fmtNum(num);
+  }
+
+  function setupMoneyInputs() {
+    let justFocusedZero = null;
+
+    document.addEventListener('focusin', (e) => {
+      const el = e.target.closest('[data-money-input]');
+      if (!el || el.readOnly) return;
+      el.dataset.inDecimals = '0';
+      if (!el.value.trim() || parseMoney(el.value) === 0) {
+        el.value = '0,00';
+        justFocusedZero = el;
+        requestAnimationFrame(() => {
+          if (document.activeElement === el) el.setSelectionRange(0, 1);
+        });
+      } else {
+        el.value = fmtNum(parseMoney(el.value));
+        const commaIdx = el.value.indexOf(',');
+        requestAnimationFrame(() => {
+          if (document.activeElement === el && commaIdx >= 0) {
+            el.setSelectionRange(commaIdx, commaIdx);
+          }
+        });
+      }
+    });
+
+    document.addEventListener('mouseup', (e) => {
+      const el = e.target.closest('[data-money-input]');
+      if (el && justFocusedZero === el) {
+        e.preventDefault();
+        el.setSelectionRange(0, 1);
+        justFocusedZero = null;
+      } else if (el) {
+        const commaIdx = el.value.indexOf(',');
+        if (commaIdx >= 0 && (el.selectionStart ?? 0) > commaIdx) {
+          el.dataset.inDecimals = '1';
+        } else {
+          el.dataset.inDecimals = '0';
+        }
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      const el = e.target.closest('[data-money-input]');
+      if (!el || el.readOnly) return;
+      justFocusedZero = null;
+      const commaIdx = el.value.indexOf(',');
+      if (e.key === ',') {
+        e.preventDefault();
+        if (commaIdx >= 0) {
+          el.dataset.inDecimals = '1';
+          el.setSelectionRange(commaIdx + 1, el.value.length);
+        }
+      } else if (e.key === 'Backspace' && commaIdx >= 0) {
+        const selStart = el.selectionStart ?? 0;
+        const selEnd = el.selectionEnd ?? 0;
+        if (selStart === selEnd && selStart === commaIdx + 1) {
+          e.preventDefault();
+          el.dataset.inDecimals = '0';
+          el.setSelectionRange(commaIdx, commaIdx);
+        }
+      }
+    });
+
+    document.addEventListener('input', (e) => {
+      const el = e.target.closest('[data-money-input]');
+      if (!el || el.readOnly) return;
+      justFocusedZero = null;
+
+      const raw = el.value;
+      const sel = el.selectionStart ?? raw.length;
+      const commaIdx = raw.indexOf(',');
+
+      if (commaIdx === -1) {
+        const intDigits = raw.replace(/\D/g, '').replace(/^0+(?=\d)/, '') || '0';
+        const intFmt = intDigits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        el.value = `${intFmt},00`;
+        el.dataset.inDecimals = '0';
+        el.setSelectionRange(intFmt.length, intFmt.length);
+        return;
+      }
+
+      const before = raw.slice(0, commaIdx);
+      const after = raw.slice(commaIdx + 1);
+      let intDigits = before.replace(/\D/g, '').replace(/^0+(?=\d)/, '') || '0';
+      let decDigits = after.replace(/\D/g, '');
+      const editingDecimals = el.dataset.inDecimals === '1';
+
+      if (!editingDecimals && sel > commaIdx && decDigits.length === 3 && decDigits.startsWith('00')) {
+        const pushedDigit = decDigits.slice(2);
+        intDigits = (intDigits === '0' ? '' : intDigits) + pushedDigit;
+        intDigits = intDigits.replace(/^0+(?=\d)/, '') || '0';
+        decDigits = '00';
+      }
+
+      const intFmt = intDigits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      const decFmt = (decDigits + '00').slice(0, 2);
+      el.value = `${intFmt},${decFmt}`;
+
+      if (sel <= commaIdx) {
+        const digitsBeforeCursor = before.slice(0, sel).replace(/\D/g, '').length;
+        let pos = 0;
+        let seen = 0;
+        while (pos < intFmt.length && seen < digitsBeforeCursor) {
+          if (/\d/.test(intFmt[pos])) seen++;
+          pos++;
+        }
+        el.setSelectionRange(pos, pos);
+      } else if (editingDecimals) {
+        const decOffset = Math.min(2, Math.max(1, sel - commaIdx));
+        const nextPos = intFmt.length + decOffset;
+        el.setSelectionRange(nextPos, nextPos);
+      } else {
+        el.setSelectionRange(intFmt.length, intFmt.length);
+      }
+    });
+
+    document.addEventListener('focusout', (e) => {
+      const el = e.target.closest('[data-money-input]');
+      if (!el) return;
+      justFocusedZero = null;
+      el.dataset.inDecimals = '0';
+      el.value = fmtNum(parseMoney(el.value));
     });
   }
 
@@ -303,17 +449,13 @@
       const { settings } = Store.state;
 
       if (settings.autoRateMode !== 'manual') {
-        const calcSell = document.getElementById('calc-sell-rate');
-        const calcCost = document.getElementById('calc-cost-rate');
-        if (calcSell) calcSell.value = Number(settings.sellRate).toFixed(2);
-        if (calcCost) calcCost.value = Number(settings.costRate).toFixed(2);
+        setMoneyInput(document.getElementById('calc-sell-rate'), settings.sellRate);
+        setMoneyInput(document.getElementById('calc-cost-rate'), settings.costRate);
         updateDashboardCalculator();
 
         if (UIState.currentView !== 'registrar' || UIState.regStep === 1) {
-          const regSell = document.getElementById('reg-sell-rate');
-          const regCost = document.getElementById('reg-cost-rate');
-          if (regSell) regSell.value = Number(settings.sellRate).toFixed(2);
-          if (regCost) regCost.value = Number(settings.costRate).toFixed(2);
+          setMoneyInput(document.getElementById('reg-sell-rate'), settings.sellRate);
+          setMoneyInput(document.getElementById('reg-cost-rate'), settings.costRate);
           updateRegisterCalculation();
         }
 
@@ -445,9 +587,9 @@
 
   // ---- Simulador de Margen en Dashboard ----
   function updateDashboardCalculator() {
-    const amount = parseFloat(document.getElementById('calc-send').value) || 0;
-    const sellRate = parseFloat(document.getElementById('calc-sell-rate').value) || 0;
-    const costRate = parseFloat(document.getElementById('calc-cost-rate').value) || 0;
+    const amount = parseMoney(document.getElementById('calc-send').value);
+    const sellRate = parseMoney(document.getElementById('calc-sell-rate').value);
+    const costRate = parseMoney(document.getElementById('calc-cost-rate').value);
 
     const res = Store.calculateRemittance({
       direction: 'USD_TO_VES',
@@ -475,10 +617,10 @@
   function initRegisterForm(prefill = {}) {
     const { settings } = Store.state;
     document.getElementById('reg-direction').value = prefill.direction || 'USD_TO_VES';
-    document.getElementById('reg-amount-in').value = prefill.amountIn !== undefined && prefill.amountIn > 0 ? Number(prefill.amountIn).toFixed(2) : '';
-    document.getElementById('reg-sell-rate').value = prefill.sellRate !== undefined ? Number(prefill.sellRate).toFixed(2) : Number(settings.sellRate).toFixed(2);
-    document.getElementById('reg-cost-rate').value = prefill.costRate !== undefined ? Number(prefill.costRate).toFixed(2) : Number(settings.costRate).toFixed(2);
-    document.getElementById('reg-fee-usd').value = prefill.feeUsd !== undefined ? Number(prefill.feeUsd).toFixed(2) : Number(settings.defaultFeeUsd || 0).toFixed(2);
+    setMoneyInput(document.getElementById('reg-amount-in'), prefill.amountIn !== undefined && prefill.amountIn > 0 ? prefill.amountIn : 0);
+    setMoneyInput(document.getElementById('reg-sell-rate'), prefill.sellRate !== undefined ? prefill.sellRate : settings.sellRate);
+    setMoneyInput(document.getElementById('reg-cost-rate'), prefill.costRate !== undefined ? prefill.costRate : settings.costRate);
+    setMoneyInput(document.getElementById('reg-fee-usd'), prefill.feeUsd !== undefined ? prefill.feeUsd : (settings.defaultFeeUsd || 0));
 
     UIState.selectedClientId = prefill.clientId || null;
     if (prefill.clientId) {
@@ -539,10 +681,10 @@
 
   function updateRegisterCalculation() {
     const direction = document.getElementById('reg-direction').value;
-    const amountIn = parseFloat(document.getElementById('reg-amount-in').value) || 0;
-    const sellRate = parseFloat(document.getElementById('reg-sell-rate').value) || 0;
-    const costRate = parseFloat(document.getElementById('reg-cost-rate').value) || 0;
-    const feeUsd = parseFloat(document.getElementById('reg-fee-usd').value) || 0;
+    const amountIn = parseMoney(document.getElementById('reg-amount-in').value);
+    const sellRate = parseMoney(document.getElementById('reg-sell-rate').value);
+    const costRate = parseMoney(document.getElementById('reg-cost-rate').value);
+    const feeUsd = parseMoney(document.getElementById('reg-fee-usd').value);
 
     document.getElementById('reg-unit-in').textContent = direction === 'USD_TO_VES' ? 'USD/USDT' : 'VES';
     document.getElementById('reg-unit-out').textContent = direction === 'USD_TO_VES' ? 'VES' : 'USD';
@@ -636,7 +778,7 @@
 
   function setRegisterStep(step) {
     if (step > 1) {
-      const amt = parseFloat(document.getElementById('reg-amount-in').value) || 0;
+      const amt = parseMoney(document.getElementById('reg-amount-in').value);
       if (amt <= 0) {
         showToast('Ingresa un monto mayor a cero.');
         return;
@@ -1183,10 +1325,10 @@
     if (spreadInp) spreadInp.value = Number(settings.autoSpreadPct ?? 5).toFixed(1);
     toggleSettingsRateInputsByMode(mode);
 
-    document.getElementById('set-sell-rate').value = Number(settings.sellRate).toFixed(2);
-    document.getElementById('set-cost-rate').value = Number(settings.costRate).toFixed(2);
-    document.getElementById('set-default-fee').value = Number(settings.defaultFeeUsd || 0).toFixed(2);
-    document.getElementById('set-daily-goal').value = Number(settings.dailyGoalUsd || 150).toFixed(0);
+    setMoneyInput(document.getElementById('set-sell-rate'), settings.sellRate);
+    setMoneyInput(document.getElementById('set-cost-rate'), settings.costRate);
+    setMoneyInput(document.getElementById('set-default-fee'), settings.defaultFeeUsd || 0);
+    setMoneyInput(document.getElementById('set-daily-goal'), settings.dailyGoalUsd || 150);
     document.getElementById('set-biz-name').value = settings.businessName;
     document.getElementById('set-op-name').value = settings.operatorName;
   }
@@ -1221,7 +1363,7 @@
             <span id="audit-diff-${escapeHtml(acc.id)}" class="font-label text-label-sm ${diffCls} tabular-nums">${diffText}</span>
           </div>
           <div class="flex items-center gap-2 sm:w-44">
-            <input type="number" step="0.01" data-audit-acc="${escapeHtml(acc.id)}" value="${Number(realVal).toFixed(2)}" class="w-full bg-light-surface-card border border-light-outline rounded-md px-3 py-2 font-mono text-mono-md text-right tabular-nums focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
+            <input type="text" inputmode="decimal" data-money-input="2" data-audit-acc="${escapeHtml(acc.id)}" value="${fmtNum(realVal)}" class="w-full bg-light-surface-card border border-light-outline rounded-md px-3 py-2 font-mono text-mono-md text-right tabular-nums focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
             <span class="font-mono text-label-sm text-light-on-surface-muted w-10">${escapeHtml(acc.currency)}</span>
           </div>
         </div>
@@ -1358,8 +1500,8 @@
     if (firstUsdt) outSel.value = firstUsdt.id;
     if (firstVes) inSel.value = firstVes.id;
 
-    document.getElementById('ex-amount-out').value = '';
-    document.getElementById('ex-amount-in').value = '';
+    setMoneyInput(document.getElementById('ex-amount-out'), 0);
+    setMoneyInput(document.getElementById('ex-amount-in'), 0);
     document.getElementById('ex-ref').value = '';
     document.getElementById('ex-implied-rate').textContent = 'Tasa: --';
     openModal('modal-exchange');
@@ -1682,9 +1824,9 @@
     });
 
     document.getElementById('btn-calc-to-form')?.addEventListener('click', () => {
-      const amountIn = parseFloat(document.getElementById('calc-send').value) || 250;
-      const sellRate = parseFloat(document.getElementById('calc-sell-rate').value) || Store.state.settings.sellRate;
-      const costRate = parseFloat(document.getElementById('calc-cost-rate').value) || Store.state.settings.costRate;
+      const amountIn = parseMoney(document.getElementById('calc-send').value) || 250;
+      const sellRate = parseMoney(document.getElementById('calc-sell-rate').value) || Store.state.settings.sellRate;
+      const costRate = parseMoney(document.getElementById('calc-cost-rate').value) || Store.state.settings.costRate;
       navigateTo('registrar', {
         resetForm: true,
         prefill: { direction: 'USD_TO_VES', amountIn, sellRate, costRate },
@@ -1722,10 +1864,10 @@
           clientId: UIState.selectedClientId,
           clientName: document.getElementById('reg-client-name').value,
           recipientInfo: document.getElementById('reg-recipient-info').value,
-          amountIn: parseFloat(document.getElementById('reg-amount-in').value) || 0,
-          feeUsd: parseFloat(document.getElementById('reg-fee-usd').value) || 0,
-          sellRate: parseFloat(document.getElementById('reg-sell-rate').value) || 0,
-          costRate: parseFloat(document.getElementById('reg-cost-rate').value) || 0,
+          amountIn: parseMoney(document.getElementById('reg-amount-in').value),
+          feeUsd: parseMoney(document.getElementById('reg-fee-usd').value),
+          sellRate: parseMoney(document.getElementById('reg-sell-rate').value),
+          costRate: parseMoney(document.getElementById('reg-cost-rate').value),
           accountInId: document.getElementById('reg-account-in').value,
           collected: document.getElementById('reg-collected').checked,
           refIn: document.getElementById('reg-ref-in').value,
@@ -1788,12 +1930,13 @@
       const acc = Store.addAccount({
         name: document.getElementById('acc-name').value,
         currency: document.getElementById('acc-currency').value,
-        balance: parseFloat(document.getElementById('acc-balance').value) || 0,
+        balance: parseMoney(document.getElementById('acc-balance').value),
         holder: document.getElementById('acc-holder').value,
         type: 'Cuenta registrada'
       });
       closeModal('modal-account');
       e.target.reset();
+      setMoneyInput(document.getElementById('acc-balance'), 0);
       syncRegisterAccountOptions();
       updateRegisterCalculation();
       showToast(`Cuenta ${acc.name} creada.`);
@@ -1801,16 +1944,16 @@
 
     // Modal Fondeo / Cambio Tasa Implícita + Submit
     const calcImpliedExchange = () => {
-      const outVal = parseFloat(document.getElementById('ex-amount-out').value) || 0;
-      const inVal = parseFloat(document.getElementById('ex-amount-in').value) || 0;
+      const outVal = parseMoney(document.getElementById('ex-amount-out').value);
+      const inVal = parseMoney(document.getElementById('ex-amount-in').value);
       const accOut = Store.getAccount(document.getElementById('ex-account-out').value);
       const accIn = Store.getAccount(document.getElementById('ex-account-in').value);
       const el = document.getElementById('ex-implied-rate');
       if (outVal > 0 && inVal > 0 && accOut && accIn) {
         if (accIn.currency === 'VES' && accOut.currency !== 'VES') {
-          el.textContent = `Tasa: ${(inVal / outVal).toFixed(2)} VES/${accOut.currency}`;
+          el.textContent = `Tasa: ${fmtNum(inVal / outVal)} VES/${accOut.currency}`;
         } else if (accOut.currency === 'VES' && accIn.currency !== 'VES') {
-          el.textContent = `Tasa: ${(outVal / inVal).toFixed(2)} VES/${accIn.currency}`;
+          el.textContent = `Tasa: ${fmtNum(outVal / inVal)} VES/${accIn.currency}`;
         } else {
           el.textContent = 'Traspaso misma divisa';
         }
@@ -1828,9 +1971,9 @@
       try {
         Store.recordExchange({
           accountOutId: document.getElementById('ex-account-out').value,
-          amountOut: parseFloat(document.getElementById('ex-amount-out').value) || 0,
+          amountOut: parseMoney(document.getElementById('ex-amount-out').value),
           accountInId: document.getElementById('ex-account-in').value,
-          amountIn: parseFloat(document.getElementById('ex-amount-in').value) || 0,
+          amountIn: parseMoney(document.getElementById('ex-amount-in').value),
           reference: document.getElementById('ex-ref').value
         });
         closeModal('modal-exchange');
@@ -1846,7 +1989,7 @@
       const acc = Store.getAccount(document.getElementById('adj-account').value);
       if (!acc) return;
       const mode = document.getElementById('adj-mode').value;
-      const amt = parseFloat(document.getElementById('adj-amount').value) || 0;
+      const amt = parseMoney(document.getElementById('adj-amount').value);
       let newBalance = acc.balance;
       if (mode === 'gasto') newBalance = acc.balance - Math.abs(amt);
       else if (mode === 'ingreso') newBalance = acc.balance + Math.abs(amt);
@@ -1890,11 +2033,11 @@
       const pct = parseFloat(document.getElementById('set-auto-spread')?.value) || 5;
 
       if (mode === 'bcv_paralelo') {
-        if (bcv > 0) document.getElementById('set-sell-rate').value = bcv.toFixed(2);
-        if (binance > 0) document.getElementById('set-cost-rate').value = binance.toFixed(2);
+        if (bcv > 0) setMoneyInput(document.getElementById('set-sell-rate'), bcv);
+        if (binance > 0) setMoneyInput(document.getElementById('set-cost-rate'), binance);
       } else if (mode === 'paralelo_spread' && binance > 0) {
-        document.getElementById('set-cost-rate').value = binance.toFixed(2);
-        document.getElementById('set-sell-rate').value = (binance * (1 - pct / 100)).toFixed(2);
+        setMoneyInput(document.getElementById('set-cost-rate'), binance);
+        setMoneyInput(document.getElementById('set-sell-rate'), binance * (1 - pct / 100));
       }
     });
 
@@ -1903,8 +2046,8 @@
       const binance = Number(mr.binance) || Number(mr.paralelo) || 0;
       const pct = Math.max(0, Math.min(80, parseFloat(e.target.value) || 0));
       if (binance > 0 && document.getElementById('set-auto-rate-mode')?.value === 'paralelo_spread') {
-        document.getElementById('set-cost-rate').value = binance.toFixed(2);
-        document.getElementById('set-sell-rate').value = (binance * (1 - pct / 100)).toFixed(2);
+        setMoneyInput(document.getElementById('set-cost-rate'), binance);
+        setMoneyInput(document.getElementById('set-sell-rate'), binance * (1 - pct / 100));
       }
     });
 
@@ -1912,10 +2055,10 @@
       e.preventDefault();
       const autoRateMode = document.getElementById('set-auto-rate-mode')?.value || 'bcv_paralelo';
       const autoSpreadPct = parseFloat(document.getElementById('set-auto-spread')?.value) || 5;
-      const sellRate = parseFloat(document.getElementById('set-sell-rate').value) || 55.4;
-      const costRate = parseFloat(document.getElementById('set-cost-rate').value) || 58.2;
-      const defaultFeeUsd = parseFloat(document.getElementById('set-default-fee').value) || 0;
-      const dailyGoalUsd = parseFloat(document.getElementById('set-daily-goal').value) || 150;
+      const sellRate = parseMoney(document.getElementById('set-sell-rate').value) || 55.4;
+      const costRate = parseMoney(document.getElementById('set-cost-rate').value) || 58.2;
+      const defaultFeeUsd = parseMoney(document.getElementById('set-default-fee').value);
+      const dailyGoalUsd = parseMoney(document.getElementById('set-daily-goal').value) || 150;
 
       Store.updateSettings({
         autoRateMode,
@@ -1930,8 +2073,8 @@
 
       const activeSell = Number(Store.state.settings.sellRate);
       const activeCost = Number(Store.state.settings.costRate);
-      document.getElementById('calc-sell-rate').value = activeSell.toFixed(2);
-      document.getElementById('calc-cost-rate').value = activeCost.toFixed(2);
+      setMoneyInput(document.getElementById('calc-sell-rate'), activeSell);
+      setMoneyInput(document.getElementById('calc-cost-rate'), activeCost);
       populateSettingsForm();
       updateDashboardCalculator();
       showToast('Tasas del día y configuración actualizadas.');
@@ -1944,7 +2087,7 @@
       const accId = inp.dataset.auditAcc;
       const acc = Store.getAccount(accId);
       if (!acc) return;
-      const realVal = parseFloat(inp.value) || 0;
+      const realVal = parseMoney(inp.value);
       UIState.auditRealBalances[accId] = realVal;
 
       const diff = Math.round((realVal - acc.balance) * 100) / 100;
@@ -2100,9 +2243,10 @@
   // ---- Arranque ----
   document.addEventListener('DOMContentLoaded', () => {
     initTheme();
+    setupMoneyInputs();
     document.getElementById('login-biz-title').innerHTML = formatBrandHtml(Store.state.settings.businessName);
-    document.getElementById('calc-sell-rate').value = Number(Store.state.settings.sellRate).toFixed(2);
-    document.getElementById('calc-cost-rate').value = Number(Store.state.settings.costRate).toFixed(2);
+    setMoneyInput(document.getElementById('calc-sell-rate'), Store.state.settings.sellRate);
+    setMoneyInput(document.getElementById('calc-cost-rate'), Store.state.settings.costRate);
     bindEvents();
     initRegisterForm();
     renderAll();
