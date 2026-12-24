@@ -23,6 +23,12 @@
   display: none !important;
 }
 
+/* Asegura espacio libre para la flecha en todos los <select> */
+select {
+  padding-right: 2.25rem !important;
+  text-overflow: ellipsis;
+}
+
 /* Scrollbar sutil para chips y tablas horizontales */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
