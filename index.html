@@ -92,7 +92,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
     rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=3">
+  <link rel="stylesheet" href="css/styles.css?v=4">
 </head>
 
 <body class="font-body bg-light-surface text-light-on-surface antialiased min-h-screen">
@@ -100,18 +100,15 @@
   <!-- =======================================================================
        PANTALLA DE LOGIN (Cualquier usuario + Contraseña predeterminada)
        ======================================================================= -->
-  <div id="login-screen" class="relative min-h-screen flex flex-col items-center justify-center px-page-margin py-8">
-    <button type="button" data-action="toggle-theme" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema claro/oscuro"
-      class="absolute top-4 right-4 inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-card border border-light-outline text-light-on-surface hover:border-brand-orange transition-colors shadow-sm">
-      <span class="theme-toggle-icon material-symbols-outlined text-[20px]" aria-hidden="true">dark_mode</span>
-    </button>
-    <div class="animate-view w-full max-w-[400px] flex flex-col gap-gutter-lg">
+  <div id="login-screen" class="login-backdrop relative overflow-hidden min-h-screen flex flex-col items-center justify-center px-page-margin py-8">
+    <div class="login-grid-pattern pointer-events-none absolute inset-0" aria-hidden="true"></div>
+    <div class="animate-view relative z-10 w-full max-w-[400px] flex flex-col gap-gutter-lg">
 
       <!-- Cabecera de Marca Oscura -->
       <div
-        class="bg-surface-dark text-on-surface-dark rounded-xl p-gutter-xl shadow-sm flex flex-col items-center text-center gap-gutter-md">
+        class="bg-surface-dark/90 backdrop-blur-md text-on-surface-dark rounded-xl p-gutter-xl border border-white/10 shadow-2xl flex flex-col items-center text-center gap-gutter-md">
         <img src="assets/logo.png?v=2" alt="Logo REMESAS TORRES"
-          class="w-20 h-20 rounded-xl object-cover border border-white/10 shadow-sm">
+          class="w-20 h-20 rounded-xl object-cover border border-white/15 shadow-lg">
         <div class="flex flex-col gap-1">
           <span class="font-label text-label-sm text-brand-orange-soft uppercase tracking-wider">Acceso Operador</span>
           <h1 id="login-biz-title" class="font-headline text-headline-lg text-on-surface-dark tracking-tight">REMESAS <span class="text-brand-orange">TORRES</span></h1>
@@ -121,7 +118,7 @@
 
       <!-- Formulario de Acceso -->
       <form id="form-login"
-        class="bg-light-surface-card border border-light-outline rounded-xl p-gutter-xl shadow-sm flex flex-col gap-gutter-md">
+        class="bg-light-surface-card border border-light-outline rounded-xl p-gutter-xl shadow-2xl flex flex-col gap-gutter-md">
         <div class="flex flex-col gap-0.5">
           <h2 class="font-headline text-headline-md text-light-on-surface">Iniciar sesión</h2>
         </div>

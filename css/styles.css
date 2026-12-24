@@ -139,3 +139,20 @@ html.dark textarea {
   color-scheme: dark;
 }
 
+/* Fondo elegante para Login a juego con REMESAS TORRES (Carbón + Resplandor Naranja) */
+.login-backdrop {
+  background-color: #13161C;
+  background-image:
+    radial-gradient(circle at 50% 14%, rgba(255, 107, 0, 0.24) 0%, rgba(255, 107, 0, 0.06) 34%, transparent 62%),
+    radial-gradient(circle at 85% 88%, rgba(255, 140, 51, 0.11) 0%, transparent 45%),
+    linear-gradient(180deg, #171B22 0%, #0F1217 100%);
+}
+
+.login-grid-pattern {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+
