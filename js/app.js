@@ -1495,17 +1495,7 @@
   function bindEvents() {
     Store.subscribe(() => renderAll());
 
-    // Formulario de Login (forzar usuario en mayúsculas al escribir y al enviar)
-    document.getElementById('login-username')?.addEventListener('input', (e) => {
-      const inp = e.target;
-      const start = inp.selectionStart;
-      const end = inp.selectionEnd;
-      inp.value = inp.value.toUpperCase();
-      if (start !== null && end !== null) {
-        inp.setSelectionRange(start, end);
-      }
-    });
-
+    // Formulario de Login (permite escribir en minúsculas; al entrar se guarda y muestra en mayúsculas)
     document.getElementById('form-login')?.addEventListener('submit', (e) => {
       e.preventDefault();
       const userVal = document.getElementById('login-username')?.value || '';
