@@ -235,6 +235,11 @@
             <span class="material-symbols-outlined text-[21px]">fact_check</span>
             <span>Tasas y Arqueo</span>
           </button>
+          <button type="button" data-action="open-tutorial"
+            class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg font-label text-label-lg text-light-on-surface-muted hover:bg-light-surface transition-colors">
+            <span class="material-symbols-outlined text-[21px]">help</span>
+            <span>Cómo usar la app</span>
+          </button>
           <button type="button" data-action="toggle-theme"
             class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg font-label text-label-lg text-light-on-surface-muted hover:bg-light-surface transition-colors">
             <span class="theme-toggle-icon material-symbols-outlined text-[21px]">dark_mode</span>
@@ -478,6 +483,21 @@
               <span class="font-label text-label-sm text-light-on-surface text-center">Arqueo</span>
             </button>
           </section>
+
+          <!-- Acceso al Tutorial Interactivo -->
+          <button type="button" data-action="open-tutorial"
+            class="w-full bg-light-surface-card border border-light-outline hover:border-brand-orange rounded-lg px-gutter-md py-3 shadow-sm flex items-center justify-between gap-3 text-left transition-colors">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-full bg-brand-orange-tint text-brand-orange-text flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px]">school</span>
+              </div>
+              <div class="flex flex-col min-w-0">
+                <span class="font-title text-body-md font-semibold text-light-on-surface truncate">¿Cómo usar REMESAS TORRES?</span>
+                <span class="font-body text-body-sm text-light-on-surface-muted truncate">Guía interactiva paso a paso (6 pasos)</span>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-brand-orange-text text-[20px] shrink-0">arrow_forward</span>
+          </button>
 
           <!-- Grid inferior en Desktop: Simulador de Margen + Últimos Asientos -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
@@ -1602,6 +1622,63 @@
     </div>
   </div>
 
+  <!-- 6. Modal Tutorial Interactivo Paso a Paso -->
+  <div id="modal-tutorial" hidden
+    class="fixed inset-0 bg-surface-dark/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div
+      class="animate-modal w-full max-w-[460px] bg-light-surface-card rounded-t-xl sm:rounded-xl p-gutter-xl flex flex-col gap-gutter-md max-h-[90vh] overflow-y-auto shadow-2xl border border-light-outline">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-lg bg-brand-orange-tint text-brand-orange-text flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]">school</span>
+          </div>
+          <div>
+            <h2 class="font-headline text-title-md text-light-on-surface">Guía interactiva</h2>
+            <span id="tut-step-counter" class="font-label text-label-sm text-brand-orange-text tabular-nums">Paso 1 de 6</span>
+          </div>
+        </div>
+        <button type="button" id="btn-close-tutorial" aria-label="Cerrar guía"
+          class="w-9 h-9 rounded-full bg-light-surface flex items-center justify-center text-light-on-surface hover:bg-light-outline/60">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+
+      <!-- Barra de 6 pasos -->
+      <div class="grid grid-cols-6 gap-1.5" role="tablist" aria-label="Pasos del tutorial">
+        <button type="button" data-tut-step="1" class="tut-step-bar h-1.5 rounded-full bg-brand-orange transition-colors" aria-label="Paso 1"></button>
+        <button type="button" data-tut-step="2" class="tut-step-bar h-1.5 rounded-full bg-light-outline transition-colors" aria-label="Paso 2"></button>
+        <button type="button" data-tut-step="3" class="tut-step-bar h-1.5 rounded-full bg-light-outline transition-colors" aria-label="Paso 3"></button>
+        <button type="button" data-tut-step="4" class="tut-step-bar h-1.5 rounded-full bg-light-outline transition-colors" aria-label="Paso 4"></button>
+        <button type="button" data-tut-step="5" class="tut-step-bar h-1.5 rounded-full bg-light-outline transition-colors" aria-label="Paso 5"></button>
+        <button type="button" data-tut-step="6" class="tut-step-bar h-1.5 rounded-full bg-light-outline transition-colors" aria-label="Paso 6"></button>
+      </div>
+
+      <!-- Contenido dinámico del paso -->
+      <div id="tut-content" class="flex flex-col gap-3"></div>
+
+      <!-- Botonera del Tutorial -->
+      <div class="flex flex-col gap-2 pt-2 border-t border-light-outline">
+        <button type="button" id="btn-tut-try"
+          class="w-full inline-flex items-center justify-center gap-1.5 bg-brand-orange-tint hover:bg-brand-orange text-brand-orange-text hover:text-light-on-primary font-label text-label-md py-2.5 px-4 rounded-lg transition-colors">
+          <span id="btn-tut-try-label">Ir a hacerlo ahora</span>
+          <span class="material-symbols-outlined text-[18px]">open_in_new</span>
+        </button>
+
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-tut-prev" hidden
+            class="bg-light-surface border border-light-outline text-light-on-surface font-label text-label-md px-4 py-3 rounded-lg hover:bg-light-outline/60">
+            Atrás
+          </button>
+          <button type="button" id="btn-tut-next"
+            class="flex-1 inline-flex items-center justify-center gap-2 bg-brand-orange hover:bg-brand-orange-soft text-light-on-primary font-label text-label-lg px-5 py-3 rounded-lg shadow-sm transition-colors">
+            <span id="btn-tut-next-label">Siguiente</span>
+            <span class="material-symbols-outlined text-[19px]">arrow_forward</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast de Notificación No Intrusiva -->
   <div id="app-toast" hidden
     class="fixed bottom-24 lg:bottom-6 right-4 left-4 sm:left-auto sm:w-96 bg-surface-dark text-on-surface-dark border border-white/10 rounded-lg px-4 py-3 shadow-lg z-50 flex items-center gap-3">
@@ -1612,7 +1689,7 @@
   <!-- Scripts de la Aplicación (sin CORS en file://) -->
   <script src="js/data.js?v=2"></script>
   <script src="js/store.js?v=3"></script>
-  <script src="js/app.js?v=12"></script>
+  <script src="js/app.js?v=13"></script>
 </body>
 
 </html>

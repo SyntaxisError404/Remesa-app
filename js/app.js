@@ -1623,7 +1623,178 @@
     setAuthenticatedUI(true);
     navigateTo('inicio');
     showToast(`Bienvenido, ${cleanUser}`);
+    maybeOpenTutorialOnFirstRun();
     return true;
+  }
+
+  // ---- Tutorial Interactivo Paso a Paso ----
+  const TUTORIAL_SEEN_KEY = 'remesastorres_tutorial_seen_v1';
+  let currentTutStep = 1;
+
+  const TUTORIAL_STEPS = [
+    {
+      title: '1. Crea tus Cajas y Bancos reales',
+      desc: 'Esta app no mueve dinero real por internet: es tu libro contable. Empieza agregando tus cuentas (Zelle, Binance USDT, Efectivo o bancos en Bolívares) con su saldo actual.',
+      tryLabel: 'Ir a crear mi primera cuenta',
+      visual: `
+        <div class="bg-surface-dark text-on-surface-dark rounded-lg p-3.5 flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-sm text-brand-orange-soft">Ejemplo de cuenta creada</span>
+            <span class="font-mono text-[11px] bg-white/10 px-2 py-0.5 rounded-full">VES</span>
+          </div>
+          <div class="flex items-baseline justify-between">
+            <span class="font-title text-body-md font-semibold">Banesco Venezuela</span>
+            <span class="font-headline text-title-md tabular-nums">500.000,00 VES</span>
+          </div>
+          <span class="font-body text-[11px] text-on-surface-dark-muted">Tip: Al escribir montos, los miles con "." y ",00" se ponen solos.</span>
+        </div>
+      `,
+      onTry: () => {
+        navigateTo('cuentas', { subtab: 'saldos' });
+        openModal('modal-account');
+      }
+    },
+    {
+      title: '2. Tasas en vivo y Simulador de margen',
+      desc: 'En Inicio ves las tasas del día (BCV Oficial y Binance P2P) actualizadas automáticamente. Usa el Simulador de margen para cotizarle al cliente antes de cerrar la operación.',
+      tryLabel: 'Probar el Simulador de margen',
+      visual: `
+        <div class="bg-light-surface border border-light-outline rounded-lg p-3.5 flex flex-col gap-2">
+          <div class="flex justify-between text-body-sm">
+            <span class="text-light-on-surface-muted">Cliente entrega</span>
+            <span class="font-semibold text-light-on-surface tabular-nums">$100,00 USD</span>
+          </div>
+          <div class="flex justify-between text-body-sm">
+            <span class="text-light-on-surface-muted">Transfieres en destino</span>
+            <span class="font-semibold text-light-on-surface tabular-nums">94.897,00 VES</span>
+          </div>
+          <div class="flex justify-between pt-1.5 border-t border-light-outline text-body-sm">
+            <span class="font-semibold text-light-on-surface">Tu ganancia neta</span>
+            <span class="font-bold text-success tabular-nums">+$13,71 USD</span>
+          </div>
+        </div>
+      `,
+      onTry: () => {
+        navigateTo('inicio');
+        setTimeout(() => document.getElementById('calc-send')?.focus(), 200);
+      }
+    },
+    {
+      title: '3. Anota una remesa en 4 pasos (Asentar)',
+      desc: 'Cuando cierres un envío, toca Asentar. Elige monto, cliente y cuentas: la app suma la entrada, resta la salida, calcula tu ganancia privada y genera un recibo limpio para WhatsApp.',
+      tryLabel: 'Ir a Asentar una remesa',
+      visual: `
+        <div class="bg-light-surface border border-light-outline rounded-lg p-3.5 flex flex-col gap-2">
+          <div class="grid grid-cols-4 gap-1">
+            <div class="h-1.5 rounded-full bg-brand-orange"></div>
+            <div class="h-1.5 rounded-full bg-brand-orange"></div>
+            <div class="h-1.5 rounded-full bg-brand-orange"></div>
+            <div class="h-1.5 rounded-full bg-brand-orange"></div>
+          </div>
+          <div class="flex items-center justify-between pt-1">
+            <span class="font-body text-body-sm text-light-on-surface">1. Monto → 2. Cliente → 3. Cuentas → 4. Ref.</span>
+            <span class="bg-success-bg text-success font-label text-[11px] px-2 py-0.5 rounded-full">Recibo WhatsApp</span>
+          </div>
+        </div>
+      `,
+      onTry: () => navigateTo('registrar', { resetForm: true, step: 1 })
+    },
+    {
+      title: '4. Controla lo Fiado y lo Pendiente',
+      desc: '¿El cliente te paga después? Desmarca "¿Ya recibiste este cobro?" en el Paso 3 y quedará en Por Cobrar. ¿Falta transferir los Bs? Desmarca "¿Ya enviaste el pago?" y quedará en Por Pagar.',
+      tryLabel: 'Ver Cuentas Por Cobrar / Pagar',
+      visual: `
+        <div class="bg-light-surface border border-light-outline rounded-lg p-3.5 flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="font-body text-body-sm font-semibold text-light-on-surface">Cliente debe (Fiado)</span>
+            <span class="bg-warning-bg text-warning font-label text-[11px] px-2.5 py-0.5 rounded-full">Por cobrar</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="font-body text-body-sm font-semibold text-light-on-surface">Falta transferir en Bs</span>
+            <span class="bg-info-bg text-info font-label text-[11px] px-2.5 py-0.5 rounded-full">Por pagar</span>
+          </div>
+          <span class="font-body text-[11px] text-light-on-surface-muted">Cuando se pague, tócala y marca "Registrar cobro" o "Marcar pagado".</span>
+        </div>
+      `,
+      onTry: () => navigateTo('cuentas', { subtab: 'pendientes' })
+    },
+    {
+      title: '5. Fondeos Binance P2P y Gastos',
+      desc: 'Si vendes USDT en Binance para recargar Bolívares en tu banco, usa el botón "Fondear" para pasar saldo de una cuenta a otra sin alterar tus ganancias. Para gastos o ingresos usa "Ajuste/Gasto".',
+      tryLabel: 'Ir a Cajas y Fondeos',
+      visual: `
+        <div class="bg-light-surface border border-light-outline rounded-lg p-3.5 flex items-center justify-between gap-2">
+          <div class="flex flex-col">
+            <span class="font-label text-[11px] text-error">Sale: Binance USDT</span>
+            <span class="font-mono text-body-sm font-semibold text-light-on-surface">-$500,00 USDT</span>
+          </div>
+          <span class="material-symbols-outlined text-brand-orange-text">arrow_forward</span>
+          <div class="flex flex-col text-right">
+            <span class="font-label text-[11px] text-success">Entra: Banco VES</span>
+            <span class="font-mono text-body-sm font-semibold text-light-on-surface">+549.900,00 VES</span>
+          </div>
+        </div>
+      `,
+      onTry: () => navigateTo('cuentas', { subtab: 'saldos' })
+    },
+    {
+      title: '6. Arqueo del día y Copia de seguridad',
+      desc: 'Al final del día entra a Arqueo (ícono de ajustes) para verificar que el saldo real de tus bancos coincida con la app, comparte tu Resumen del día por WhatsApp y guarda una copia de seguridad.',
+      tryLabel: 'Ir a Tasas, Arqueo y Copia',
+      visual: `
+        <div class="bg-surface-dark text-on-surface-dark rounded-lg p-3.5 flex flex-col gap-1.5">
+          <div class="flex items-center gap-2 text-brand-orange-soft">
+            <span class="material-symbols-outlined text-[18px]">share</span>
+            <span class="font-label text-label-sm">Enviar copia por WhatsApp / Drive</span>
+          </div>
+          <span class="font-body text-[11px] text-on-surface-dark-muted">Importante: tus cuentas se guardan en este navegador. Envía una copia semanal a tu WhatsApp para no perder nada si cambias de celular.</span>
+        </div>
+      `,
+      onTry: () => navigateTo('cierre')
+    }
+  ];
+
+  function renderTutorialStep() {
+    const step = TUTORIAL_STEPS[currentTutStep - 1];
+    if (!step) return;
+
+    document.getElementById('tut-step-counter').textContent = `Paso ${currentTutStep} de ${TUTORIAL_STEPS.length}`;
+    document.querySelectorAll('.tut-step-bar').forEach((bar, idx) => {
+      bar.classList.toggle('bg-brand-orange', idx + 1 <= currentTutStep);
+      bar.classList.toggle('bg-light-outline', idx + 1 > currentTutStep);
+    });
+
+    document.getElementById('tut-content').innerHTML = `
+      <h3 class="font-headline text-headline-md text-light-on-surface">${escapeHtml(step.title)}</h3>
+      <p class="font-body text-body-md text-light-on-surface-muted leading-relaxed">${escapeHtml(step.desc)}</p>
+      ${step.visual}
+    `;
+
+    document.getElementById('btn-tut-try-label').textContent = step.tryLabel;
+    document.getElementById('btn-tut-prev').hidden = currentTutStep === 1;
+    document.getElementById('btn-tut-next-label').textContent =
+      currentTutStep === TUTORIAL_STEPS.length ? 'Finalizar guía' : 'Siguiente';
+  }
+
+  function openTutorial(startStep = 1) {
+    currentTutStep = Math.max(1, Math.min(TUTORIAL_STEPS.length, startStep));
+    renderTutorialStep();
+    openModal('modal-tutorial');
+  }
+
+  function closeTutorial() {
+    try {
+      localStorage.setItem(TUTORIAL_SEEN_KEY, '1');
+    } catch (_) {}
+    closeModal('modal-tutorial');
+  }
+
+  function maybeOpenTutorialOnFirstRun() {
+    try {
+      if (!localStorage.getItem(TUTORIAL_SEEN_KEY) && Store.state.accounts.length === 0) {
+        setTimeout(() => openTutorial(1), 350);
+      }
+    } catch (_) {}
   }
 
   function logoutSession() {
@@ -1641,6 +1812,29 @@
   // ---- Inicialización de Eventos ----
   function bindEvents() {
     Store.subscribe(() => renderAll());
+
+    document.getElementById('btn-close-tutorial')?.addEventListener('click', closeTutorial);
+    document.getElementById('btn-tut-prev')?.addEventListener('click', () => {
+      if (currentTutStep > 1) {
+        currentTutStep--;
+        renderTutorialStep();
+      }
+    });
+    document.getElementById('btn-tut-next')?.addEventListener('click', () => {
+      if (currentTutStep < TUTORIAL_STEPS.length) {
+        currentTutStep++;
+        renderTutorialStep();
+      } else {
+        closeTutorial();
+      }
+    });
+    document.getElementById('btn-tut-try')?.addEventListener('click', () => {
+      const step = TUTORIAL_STEPS[currentTutStep - 1];
+      closeTutorial();
+      if (step && typeof step.onTry === 'function') {
+        step.onTry();
+      }
+    });
 
     // Formulario de Login (permite escribir en minúsculas; al entrar se guarda y muestra en mayúsculas)
     document.getElementById('form-login')?.addEventListener('submit', (e) => {
@@ -1672,6 +1866,19 @@
       if (themeBtn) {
         const isCurrentlyDark = document.documentElement.classList.contains('dark');
         applyTheme(!isCurrentlyDark);
+        return;
+      }
+
+      const tutorialBtn = e.target.closest('[data-action="open-tutorial"]');
+      if (tutorialBtn) {
+        openTutorial(1);
+        return;
+      }
+
+      const tutStepBtn = e.target.closest('[data-tut-step]');
+      if (tutStepBtn) {
+        currentTutStep = parseInt(tutStepBtn.dataset.tutStep, 10) || 1;
+        renderTutorialStep();
         return;
       }
 
@@ -2260,6 +2467,7 @@
       }
       setAuthenticatedUI(true);
       navigateTo('inicio');
+      maybeOpenTutorialOnFirstRun();
     } else {
       setAuthenticatedUI(false);
     }
