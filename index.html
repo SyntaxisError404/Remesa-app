@@ -706,8 +706,8 @@
             <div class="relative flex items-center">
               <span
                 class="material-symbols-outlined text-light-on-surface-muted text-[20px] absolute left-3.5 pointer-events-none">search</span>
-              <input id="reg-client-search" type="search" placeholder="Filtrar cliente guardado o escribir abajo..."
-                class="w-full bg-light-surface-card border border-light-outline rounded-md pl-10 pr-3.5 py-2.5 font-body text-body-md text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
+              <input id="reg-client-search" type="search" placeholder="Buscar cliente guardado..."
+                class="w-full bg-light-surface-card border border-light-outline rounded-md pl-10 pr-3.5 py-2.5 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-muted focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
             </div>
 
             <!-- Lista seleccionable de clientes frecuentes -->
@@ -890,11 +890,11 @@
           <!-- Sub-tabs: Saldos en Cajas vs Por Cobrar / Por Pagar -->
           <div class="grid grid-cols-2 gap-2 bg-light-surface-card border border-light-outline p-1 rounded-lg">
             <button type="button" data-subtab="saldos"
-              class="cuentas-subtab-btn py-2 rounded-md font-label text-label-md bg-surface-dark text-on-surface-dark transition-colors">
-              Saldos en Bancos / Cajas
+              class="cuentas-subtab-btn py-2 px-2 rounded-md font-label text-label-md bg-surface-dark text-white transition-colors">
+              Saldos en Bancos
             </button>
             <button type="button" data-subtab="pendientes"
-              class="cuentas-subtab-btn py-2 rounded-md font-label text-label-md text-light-on-surface-muted hover:text-light-on-surface transition-colors flex items-center justify-center gap-1.5">
+              class="cuentas-subtab-btn py-2 px-2 rounded-md font-label text-label-md text-light-on-surface-muted transition-colors flex items-center justify-center gap-1.5">
               <span>Por Cobrar / Pagar</span>
               <span id="cuentas-pending-count"
                 class="bg-brand-orange-tint text-brand-orange-text px-2 py-0.5 rounded-full text-[11px] tabular-nums">0</span>
@@ -969,7 +969,7 @@
             <span
               class="material-symbols-outlined text-light-on-surface-muted text-[20px] absolute left-3.5 pointer-events-none">search</span>
             <input id="history-search" type="search"
-              placeholder="Buscar por cliente, referencia, banco o ID (#RM-84921)..."
+              placeholder="Buscar cliente, referencia o ID..."
               class="w-full bg-light-surface-card border border-light-outline rounded-md pl-10 pr-3.5 py-2.5 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-muted focus:border-brand-orange focus:ring-1 focus:ring-brand-orange focus:outline-none">
           </div>
 
@@ -1029,7 +1029,7 @@
           <div class="relative flex items-center">
             <span
               class="material-symbols-outlined text-light-on-surface-muted text-[20px] absolute left-3.5 pointer-events-none">search</span>
-            <input id="clients-search" type="search" placeholder="Buscar por cliente, destinatario, banco o cédula..."
+            <input id="clients-search" type="search" placeholder="Buscar cliente, banco o cédula..."
               class="w-full bg-light-surface-card border border-light-outline rounded-md pl-10 pr-3.5 py-2.5 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-muted focus:border-brand-orange focus:ring-1 focus:ring-brand-orange focus:outline-none">
           </div>
         </header>
@@ -1612,7 +1612,7 @@
   <!-- Scripts de la Aplicación (sin CORS en file://) -->
   <script src="js/data.js?v=2"></script>
   <script src="js/store.js?v=3"></script>
-  <script src="js/app.js?v=10"></script>
+  <script src="js/app.js?v=11"></script>
 </body>
 
 </html>

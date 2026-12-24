@@ -688,6 +688,7 @@
     document.querySelectorAll('.cuentas-subtab-btn').forEach((btn) => {
       const active = btn.dataset.subtab === subtab;
       btn.classList.toggle('bg-surface-dark', active);
+      btn.classList.toggle('text-white', active);
       btn.classList.toggle('text-on-surface-dark', active);
       btn.classList.toggle('text-light-on-surface-muted', !active);
     });
