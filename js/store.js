@@ -282,22 +282,22 @@
       const mr = this.state.marketRates || {};
       const st = this.state.settings;
       const bcv = Number(mr.oficial) || 0;
-      const par = Number(mr.paralelo) || 0;
+      const binanceOrPar = Number(mr.binance) || Number(mr.paralelo) || 0;
 
       if (st.autoRateMode === 'bcv_paralelo') {
         if (bcv > 0) st.sellRate = round2(bcv);
-        if (par > 0) st.costRate = round2(par);
+        if (binanceOrPar > 0) st.costRate = round2(binanceOrPar);
       } else if (st.autoRateMode === 'paralelo_spread') {
         const pct = Math.max(0, Math.min(90, Number(st.autoSpreadPct) || 0));
-        if (par > 0) {
-          st.costRate = round2(par);
-          st.sellRate = round2(par * (1 - pct / 100));
+        if (binanceOrPar > 0) {
+          st.costRate = round2(binanceOrPar);
+          st.sellRate = round2(binanceOrPar * (1 - pct / 100));
         }
       }
     },
 
     /**
-     * Consulta en vivo DolarApi Venezuela (https://ve.dolarapi.com/v1/dolares)
+     * Consulta en vivo BCV Oficial (DolarApi) y Binance P2P USDT/VES (CriptoYa)
      * y actualiza automáticamente las tasas del día.
      */
     async syncDolarApi() {
@@ -306,33 +306,63 @@
       this.notify();
 
       try {
-        const res = await fetch('https://ve.dolarapi.com/v1/dolares', {
-          method: 'GET',
-          cache: 'no-store',
-          headers: { Accept: 'application/json' }
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const list = await res.json();
-        if (!Array.isArray(list)) throw new Error('Respuesta inesperada de DolarApi');
+        const [dolarRes, binanceRes] = await Promise.allSettled([
+          fetch('https://ve.dolarapi.com/v1/dolares', {
+            method: 'GET',
+            cache: 'no-store',
+            headers: { Accept: 'application/json' }
+          }),
+          fetch('https://criptoya.com/api/usdt/ves', {
+            method: 'GET',
+            cache: 'no-store',
+            headers: { Accept: 'application/json' }
+          })
+        ]);
 
-        const oficialObj = list.find(
-          (item) => item.fuente === 'oficial' || /oficial|bcv/i.test(String(item.nombre || ''))
-        );
-        const paraleloObj = list.find(
-          (item) => item.fuente === 'paralelo' || /paralelo|yadio/i.test(String(item.nombre || ''))
-        );
+        let gotAnyRate = false;
 
-        const oficialVal = Number(oficialObj?.promedio ?? oficialObj?.venta ?? oficialObj?.compra) || 0;
-        const paraleloVal = Number(paraleloObj?.promedio ?? paraleloObj?.venta ?? paraleloObj?.compra) || 0;
+        if (dolarRes.status === 'fulfilled' && dolarRes.value.ok) {
+          const list = await dolarRes.value.json();
+          if (Array.isArray(list)) {
+            const oficialObj = list.find(
+              (item) => item.fuente === 'oficial' || /oficial|bcv/i.test(String(item.nombre || ''))
+            );
+            const paraleloObj = list.find(
+              (item) => item.fuente === 'paralelo' || /paralelo|yadio/i.test(String(item.nombre || ''))
+            );
 
-        if (oficialVal > 0) {
-          this.state.marketRates.oficial = round2(oficialVal);
-          this.state.marketRates.oficialDate = oficialObj.fechaActualizacion || new Date().toISOString();
+            const oficialVal = Number(oficialObj?.promedio ?? oficialObj?.venta ?? oficialObj?.compra) || 0;
+            const paraleloVal = Number(paraleloObj?.promedio ?? paraleloObj?.venta ?? paraleloObj?.compra) || 0;
+
+            if (oficialVal > 0) {
+              this.state.marketRates.oficial = round2(oficialVal);
+              this.state.marketRates.oficialDate = oficialObj.fechaActualizacion || new Date().toISOString();
+              gotAnyRate = true;
+            }
+            if (paraleloVal > 0) {
+              this.state.marketRates.paralelo = round2(paraleloVal);
+              this.state.marketRates.paraleloDate = paraleloObj.fechaActualizacion || new Date().toISOString();
+              gotAnyRate = true;
+            }
+          }
         }
-        if (paraleloVal > 0) {
-          this.state.marketRates.paralelo = round2(paraleloVal);
-          this.state.marketRates.paraleloDate = paraleloObj.fechaActualizacion || new Date().toISOString();
+
+        if (binanceRes.status === 'fulfilled' && binanceRes.value.ok) {
+          const cryptoData = await binanceRes.value.json();
+          const bp2p = cryptoData?.binancep2p;
+          const binanceBid = Number(bp2p?.bid ?? bp2p?.totalBid ?? bp2p?.ask) || 0;
+          const binanceAsk = Number(bp2p?.ask ?? bp2p?.totalAsk ?? binanceBid) || 0;
+          if (binanceBid > 0) {
+            this.state.marketRates.binance = round2(binanceBid);
+            this.state.marketRates.binanceAsk = round2(binanceAsk);
+            this.state.marketRates.binanceDate = bp2p?.time
+              ? new Date(bp2p.time * 1000).toISOString()
+              : new Date().toISOString();
+            gotAnyRate = true;
+          }
         }
+
+        if (!gotAnyRate) throw new Error('No se pudieron obtener tasas en vivo.');
 
         this.state.marketRates.lastSyncAt = new Date().toISOString();
         this.state.marketRates.status = 'live';
@@ -341,8 +371,8 @@
         this.notify();
         return this.state.marketRates;
       } catch (err) {
-        console.warn('Error consultando DolarApi Venezuela:', err);
-        this.state.marketRates.status = this.state.marketRates.oficial ? 'cached' : 'error';
+        console.warn('Error consultando tasas en vivo:', err);
+        this.state.marketRates.status = (this.state.marketRates.oficial || this.state.marketRates.binance) ? 'cached' : 'error';
         this.notify();
         return null;
       }

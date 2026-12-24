@@ -243,14 +243,17 @@
     const settingsInfo = document.getElementById('settings-dolarapi-info');
 
     const bcv = Number(mr.oficial) || 0;
-    const par = Number(mr.paralelo) || 0;
+    const binance = Number(mr.binance) || Number(mr.paralelo) || 0;
 
     if (bcvEl) bcvEl.textContent = bcv > 0 ? `${fmtNum(bcv)} Bs` : '-- Bs';
-    if (parEl) parEl.textContent = par > 0 ? `${fmtNum(par)} Bs` : '-- Bs';
+    if (parEl) {
+      parEl.textContent = binance > 0 ? `${fmtNum(binance)} Bs` : '-- Bs';
+      parEl.title = mr.binanceAsk ? `Binance P2P Venta: ${fmtNum(binance)} Bs · Compra: ${fmtNum(mr.binanceAsk)} Bs` : '';
+    }
 
     if (gapEl) {
-      if (bcv > 0 && par > 0) {
-        const diff = par - bcv;
+      if (bcv > 0 && binance > 0) {
+        const diff = binance - bcv;
         const pct = ((diff / bcv) * 100).toFixed(1);
         const sign = diff >= 0 ? '+' : '';
         gapEl.textContent = `${sign}${pct}%`;
@@ -283,10 +286,10 @@
     }
 
     if (settingsInfo) {
-      if (bcv > 0 || par > 0) {
-        settingsInfo.textContent = `Referencia del día — BCV: ${fmtNum(bcv)} Bs · Paralelo: ${fmtNum(par)} Bs`;
+      if (bcv > 0 || binance > 0) {
+        settingsInfo.textContent = `Referencia del día — BCV: ${fmtNum(bcv)} Bs · Binance P2P: ${fmtNum(binance)} Bs`;
       } else {
-        settingsInfo.textContent = 'Consultando tasa oficial y paralelo del día...';
+        settingsInfo.textContent = 'Consultando tasa BCV y Binance P2P del día...';
       }
     }
   }
@@ -321,7 +324,8 @@
 
       if (showNotice) {
         if (updated) {
-          showToast(`Tasas actualizadas: BCV ${fmtNum(updated.oficial)} · Paralelo ${fmtNum(updated.paralelo)} Bs`);
+          const binanceRate = updated.binance || updated.paralelo;
+          showToast(`Tasas actualizadas: BCV ${fmtNum(updated.oficial)} · Binance P2P ${fmtNum(binanceRate)} Bs`);
         } else {
           showToast('No se pudieron actualizar las tasas en este momento.');
         }
@@ -1881,24 +1885,25 @@
       toggleSettingsRateInputsByMode(mode);
       const mr = Store.state.marketRates || {};
       const bcv = Number(mr.oficial) || 0;
-      const par = Number(mr.paralelo) || 0;
+      const binance = Number(mr.binance) || Number(mr.paralelo) || 0;
       const pct = parseFloat(document.getElementById('set-auto-spread')?.value) || 5;
 
       if (mode === 'bcv_paralelo') {
         if (bcv > 0) document.getElementById('set-sell-rate').value = bcv.toFixed(2);
-        if (par > 0) document.getElementById('set-cost-rate').value = par.toFixed(2);
-      } else if (mode === 'paralelo_spread' && par > 0) {
-        document.getElementById('set-cost-rate').value = par.toFixed(2);
-        document.getElementById('set-sell-rate').value = (par * (1 - pct / 100)).toFixed(2);
+        if (binance > 0) document.getElementById('set-cost-rate').value = binance.toFixed(2);
+      } else if (mode === 'paralelo_spread' && binance > 0) {
+        document.getElementById('set-cost-rate').value = binance.toFixed(2);
+        document.getElementById('set-sell-rate').value = (binance * (1 - pct / 100)).toFixed(2);
       }
     });
 
     document.getElementById('set-auto-spread')?.addEventListener('input', (e) => {
-      const par = Number(Store.state.marketRates?.paralelo) || 0;
+      const mr = Store.state.marketRates || {};
+      const binance = Number(mr.binance) || Number(mr.paralelo) || 0;
       const pct = Math.max(0, Math.min(80, parseFloat(e.target.value) || 0));
-      if (par > 0 && document.getElementById('set-auto-rate-mode')?.value === 'paralelo_spread') {
-        document.getElementById('set-cost-rate').value = par.toFixed(2);
-        document.getElementById('set-sell-rate').value = (par * (1 - pct / 100)).toFixed(2);
+      if (binance > 0 && document.getElementById('set-auto-rate-mode')?.value === 'paralelo_spread') {
+        document.getElementById('set-cost-rate').value = binance.toFixed(2);
+        document.getElementById('set-sell-rate').value = (binance * (1 - pct / 100)).toFixed(2);
       }
     });
 
