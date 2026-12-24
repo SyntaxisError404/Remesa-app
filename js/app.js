@@ -79,6 +79,20 @@
   function setupMoneyInputs() {
     let justFocusedZero = null;
 
+    const enterDecimals = (el) => {
+      const val = el.value || '';
+      const cIdx = val.indexOf(',');
+      const before = cIdx >= 0 ? val.slice(0, cIdx) : val;
+      const after = cIdx >= 0 ? val.slice(cIdx + 1).replace(/\D/g, '').slice(0, 2) : '';
+      const intDigits = before.replace(/\D/g, '').replace(/^0+(?=\d)/, '') || '0';
+      const intFmt = intDigits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      const decKeep = after === '00' ? '' : after;
+      el.value = `${intFmt},${decKeep}`;
+      el.dataset.inDecimals = '1';
+      const pos = intFmt.length + 1 + decKeep.length;
+      el.setSelectionRange(pos, pos);
+    };
+
     document.addEventListener('focusin', (e) => {
       const el = e.target.closest('[data-money-input]');
       if (!el || el.readOnly) return;
@@ -102,14 +116,22 @@
 
     document.addEventListener('mouseup', (e) => {
       const el = e.target.closest('[data-money-input]');
-      if (!el) return;
+      if (!el || el.readOnly) return;
       if (justFocusedZero === el) {
         e.preventDefault();
         el.setSelectionRange(0, 0);
         justFocusedZero = null;
+        return;
+      }
+      const commaIdx = el.value.indexOf(',');
+      if (commaIdx >= 0 && (el.selectionStart ?? 0) > commaIdx) {
+        if (el.dataset.inDecimals !== '1' && el.value.slice(commaIdx + 1) === '00') {
+          enterDecimals(el);
+        } else {
+          el.dataset.inDecimals = '1';
+        }
       } else {
-        const commaIdx = el.value.indexOf(',');
-        el.dataset.inDecimals = commaIdx >= 0 && (el.selectionStart ?? 0) > commaIdx ? '1' : '0';
+        el.dataset.inDecimals = '0';
       }
     });
 
@@ -121,25 +143,9 @@
       const allowedNav = ['Delete', 'Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'];
       if (allowedNav.includes(e.key)) return;
 
-      const commaIdx = el.value.indexOf(',');
       if (e.key === ',' || e.key === '.') {
         e.preventDefault();
-        if (commaIdx >= 0) {
-          el.dataset.inDecimals = '1';
-          el.setSelectionRange(commaIdx + 1, el.value.length);
-        }
-        return;
-      }
-
-      if (e.key === 'Backspace' && commaIdx >= 0) {
-        const selStart = el.selectionStart ?? 0;
-        const selEnd = el.selectionEnd ?? 0;
-        if (selStart === selEnd && selStart === commaIdx + 1) {
-          e.preventDefault();
-          el.dataset.inDecimals = '0';
-          el.setSelectionRange(commaIdx, commaIdx);
-          return;
-        }
+        enterDecimals(el);
         return;
       }
 
@@ -156,70 +162,69 @@
       let raw = el.value;
       let sel = el.selectionStart ?? raw.length;
 
-      // Compatibilidad con teclado móvil que envía '.' para decimales
-      if (e.inputType === 'insertText' && e.data === '.' && sel > 0 && raw[sel - 1] === ',') {
-        // Ya manejado
-      } else if (e.inputType === 'insertText' && e.data === '.' && sel > 0 && raw[sel - 1] === '.') {
-        raw = raw.slice(0, sel - 1) + raw.slice(sel);
-        sel--;
-        const cIdx = raw.indexOf(',');
-        if (cIdx >= 0) {
-          el.value = raw;
-          el.dataset.inDecimals = '1';
-          el.setSelectionRange(cIdx + 1, el.value.length);
-          return;
-        }
+      // Compatibilidad con teclado móvil donde '.' o ',' llega directo en input
+      if (e.inputType === 'insertText' && (e.data === ',' || e.data === '.') && sel > 0 && raw[sel - 1] === e.data) {
+        el.value = raw.slice(0, sel - 1) + raw.slice(sel);
+        enterDecimals(el);
+        return;
       }
 
       const commaIdx = raw.indexOf(',');
       if (commaIdx === -1) {
         const intDigits = raw.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+        el.dataset.inDecimals = '0';
         if (!intDigits) {
           el.value = ',00';
-          el.dataset.inDecimals = '0';
           el.setSelectionRange(0, 0);
           return;
         }
         const intFmt = intDigits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
         el.value = `${intFmt},00`;
-        el.dataset.inDecimals = '0';
         el.setSelectionRange(intFmt.length, intFmt.length);
         return;
       }
 
       const before = raw.slice(0, commaIdx);
       const after = raw.slice(commaIdx + 1);
-      let intDigits = before.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
-      let decDigits = after.replace(/\D/g, '');
-      const editingDecimals = el.dataset.inDecimals === '1';
+      const editingDecimals = el.dataset.inDecimals === '1' || sel > commaIdx;
 
-      if (!editingDecimals && sel > commaIdx && decDigits.length === 3 && decDigits.startsWith('00')) {
-        const pushedDigit = decDigits.slice(2);
-        intDigits = (intDigits === '0' ? '' : intDigits) + pushedDigit;
-        intDigits = intDigits.replace(/^0+(?=\d)/, '');
-        decDigits = '00';
-      }
+      if (editingDecimals) {
+        el.dataset.inDecimals = '1';
+        const intDigits = before.replace(/\D/g, '').replace(/^0+(?=\d)/, '') || '0';
+        const decDigits = after.replace(/\D/g, '').slice(0, 2);
+        const intFmt = intDigits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        el.value = `${intFmt},${decDigits}`;
 
-      const intFmt = intDigits ? intDigits.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
-      const decFmt = (decDigits + '00').slice(0, 2);
-      el.value = `${intFmt},${decFmt}`;
-
-      if (sel <= commaIdx) {
-        const digitsBeforeCursor = before.slice(0, sel).replace(/\D/g, '').length;
-        let pos = 0;
-        let seen = 0;
-        while (pos < intFmt.length && seen < digitsBeforeCursor) {
-          if (/\d/.test(intFmt[pos])) seen++;
-          pos++;
+        if (sel <= commaIdx) {
+          const digitsBeforeCursor = before.slice(0, sel).replace(/\D/g, '').length;
+          let pos = 0;
+          let seen = 0;
+          while (pos < intFmt.length && seen < digitsBeforeCursor) {
+            if (/\d/.test(intFmt[pos])) seen++;
+            pos++;
+          }
+          el.setSelectionRange(pos, pos);
+        } else {
+          const decBeforeCursor = after.slice(0, sel - commaIdx - 1).replace(/\D/g, '').length;
+          const nextPos = intFmt.length + 1 + Math.min(decDigits.length, decBeforeCursor);
+          el.setSelectionRange(nextPos, nextPos);
         }
-        el.setSelectionRange(pos, pos);
-      } else if (editingDecimals) {
-        const decOffset = Math.min(2, Math.max(1, sel - commaIdx));
-        const nextPos = intFmt.length + decOffset;
-        el.setSelectionRange(nextPos, nextPos);
-      } else {
-        el.setSelectionRange(intFmt.length, intFmt.length);
+        return;
       }
+
+      const intDigits = before.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+      const decDigits = (after.replace(/\D/g, '') + '00').slice(0, 2);
+      const intFmt = intDigits ? intDigits.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
+      el.value = `${intFmt},${decDigits}`;
+
+      const digitsBeforeCursor = before.slice(0, sel).replace(/\D/g, '').length;
+      let pos = 0;
+      let seen = 0;
+      while (pos < intFmt.length && seen < digitsBeforeCursor) {
+        if (/\d/.test(intFmt[pos])) seen++;
+        pos++;
+      }
+      el.setSelectionRange(pos, pos);
     });
 
     document.addEventListener('focusout', (e) => {
