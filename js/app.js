@@ -5,8 +5,8 @@
   const Store = window.RemesApp.Store;
 
   // Contraseña única predeterminada (acepta cualquier nombre de usuario)
-  const PREDETERMINED_PASSWORD = 'viapay2026';
-  const AUTH_SESSION_KEY = 'remesapp_auth_session_v1';
+  const PREDETERMINED_PASSWORD = 'Torres$29';
+  const AUTH_SESSION_KEY = 'remesastorres_auth_session_v1';
 
   const UIState = {
     currentView: 'inicio',
