@@ -107,7 +107,7 @@
 
     /**
      * Calcula desglose de remesa antes de guardarla
-     * direction: 'USD_TO_VES' | 'VES_TO_USD' | 'PEN_TO_VES' | 'USD_TO_PEN' | 'PEN_TO_USD' | 'EUR_TO_VES' | 'USD_TO_EUR' | 'EUR_TO_USD'
+     * direction: '<IN>_TO_<OUT>' entre USD, EUR, PEN, VES
      */
     calculateRemittance({ direction = 'USD_TO_VES', amountIn = 0, feeUsd = 0, sellRate = 55.4, costRate = 58.2 }) {
       const amt = Math.max(0, Number(amountIn) || 0);
@@ -119,87 +119,103 @@
       const penUsdRate = Number(mr.penAsk) || Number(mr.penBid) || 3.5;
       const eurUsdRate = Number(mr.eurAsk) || Number(mr.eurBid) || 0.94;
 
-      if (direction === 'VES_TO_USD') {
-        const usdDelivered = round2(amt / sRate);
-        const netUsdOut = Math.max(0, round2(usdDelivered - fee));
-        const costInVes = netUsdOut * cRate;
-        const profitVes = round2(amt - costInVes);
-        const profitUsd = round2(profitVes / cRate);
-        const marginPct = amt > 0 ? round2((profitVes / amt) * 100) : 0;
-        return {
-          totalClientPays: round2(amt),
-          amountOut: netUsdOut,
-          profitUsd,
-          profitVes,
-          marginPct
-        };
-      }
+      const [rawIn = 'USD', rawOut = 'VES'] = String(direction || 'USD_TO_VES').split('_TO_');
 
-      if (direction === 'PEN_TO_VES') {
-        // Cliente entrega Soles (PEN) y recibe Bolívares (VES)
+      // 1. Cualquier divisa (USD, PEN, EUR) -> VES (tasa cotizada en VES por 1 unidad entrada)
+      if (rawOut === 'VES' && rawIn !== 'VES') {
         const vesDelivered = round2(amt * sRate);
-        const costInPen = vesDelivered / cRate;
-        const profitPen = round2(amt - costInPen);
-        const profitUsd = round2((profitPen / penUsdRate) + fee);
-        const profitVes = round2(profitUsd * vesCostRate);
-        const marginPct = amt > 0 ? round2((profitPen / amt) * 100) : 0;
-        return {
-          totalClientPays: round2(amt),
+        const costInInCurr = vesDelivered / cRate;
+        const profitInCurr = round2(amt - costInInCurr);
+        const usdPerIn = rawIn === 'PEN' ? (1 / penUsdRate) : rawIn === 'EUR' ? (1 / eurUsdRate) : 1;
+        const profitUsd = round2((profitInCurr * usdPerIn) + fee);
+        const profitVes = rawIn === 'USD' ? round2(profitUsd * cRate) : round2(profitUsd * vesCostRate);
+        const totalClientPays = rawIn === 'USD' ? round2(amt + fee) : round2(amt);
+        const marginPct = rawIn === 'USD'
+          ? (totalClientPays > 0 ? round2(((totalClientPays - (vesDelivered / cRate)) / totalClientPays) * 100) : 0)
+          : (amt > 0 ? round2((profitInCurr / amt) * 100) : 0);
+
+        const res = {
+          totalClientPays,
           amountOut: vesDelivered,
-          profitUsd,
+          profitUsd: rawIn === 'USD' ? round2(totalClientPays - (vesDelivered / cRate)) : profitUsd,
           profitVes,
-          profitPen,
           marginPct
         };
+        if (rawIn === 'PEN') res.profitPen = profitInCurr;
+        if (rawIn === 'EUR') res.profitEur = profitInCurr;
+        return res;
       }
 
-      if (direction === 'USD_TO_PEN') {
-        // Cliente entrega USD/USDT y recibe Soles (PEN)
+      // 2. VES -> Cualquier divisa (USD, PEN, EUR) (tasa cotizada en VES por 1 unidad salida)
+      if (rawIn === 'VES' && rawOut !== 'VES') {
+        const outPerUsd = rawOut === 'PEN' ? penUsdRate : rawOut === 'EUR' ? eurUsdRate : 1;
+        const rawOutDelivered = round2(amt / sRate);
+        const netOut = Math.max(0, round2(rawOutDelivered - (fee * outPerUsd)));
+        const costInVes = netOut * cRate;
+        const profitVes = round2(amt - costInVes);
+        const profitUsd = round2(profitVes / (rawOut === 'USD' ? cRate : vesCostRate));
+        const marginPct = amt > 0 ? round2((profitVes / amt) * 100) : 0;
+        const res = {
+          totalClientPays: round2(amt),
+          amountOut: netOut,
+          profitUsd,
+          profitVes,
+          marginPct
+        };
+        if (rawOut === 'PEN') res.profitPen = round2(profitUsd * penUsdRate);
+        if (rawOut === 'EUR') res.profitEur = round2(profitUsd * eurUsdRate);
+        return res;
+      }
+
+      // 3. USD -> PEN o EUR (tasa cotizada en PEN/USD o EUR/USD)
+      if (rawIn === 'USD' && (rawOut === 'PEN' || rawOut === 'EUR')) {
         const totalClientPays = round2(amt + fee);
-        const penDelivered = round2(amt * sRate);
-        const costInUsd = penDelivered / cRate;
+        const outDelivered = round2(amt * sRate);
+        const costInUsd = outDelivered / cRate;
         const profitUsd = round2(totalClientPays - costInUsd);
         const profitVes = round2(profitUsd * vesCostRate);
         const marginPct = totalClientPays > 0 ? round2((profitUsd / totalClientPays) * 100) : 0;
         return {
           totalClientPays,
-          amountOut: penDelivered,
+          amountOut: outDelivered,
           profitUsd,
           profitVes,
           marginPct
         };
       }
 
-      if (direction === 'PEN_TO_USD') {
-        // Cliente entrega Soles (PEN) y recibe USD/USDT
+      // 4. PEN o EUR -> USD (tasa cotizada en PEN/USD o EUR/USD)
+      if ((rawIn === 'PEN' || rawIn === 'EUR') && rawOut === 'USD') {
         const usdDelivered = round2(amt / sRate);
         const netUsdOut = Math.max(0, round2(usdDelivered - fee));
-        const costInPen = netUsdOut * cRate;
-        const profitPen = round2(amt - costInPen);
-        const profitUsd = round2(profitPen / cRate);
+        const costInInCurr = netUsdOut * cRate;
+        const profitInCurr = round2(amt - costInInCurr);
+        const profitUsd = round2(profitInCurr / cRate);
         const profitVes = round2(profitUsd * vesCostRate);
-        const marginPct = amt > 0 ? round2((profitPen / amt) * 100) : 0;
-        return {
+        const marginPct = amt > 0 ? round2((profitInCurr / amt) * 100) : 0;
+        const res = {
           totalClientPays: round2(amt),
           amountOut: netUsdOut,
           profitUsd,
           profitVes,
-          profitPen,
           marginPct
         };
+        if (rawIn === 'PEN') res.profitPen = profitInCurr;
+        if (rawIn === 'EUR') res.profitEur = profitInCurr;
+        return res;
       }
 
-      if (direction === 'EUR_TO_VES') {
-        // Cliente entrega Euros (EUR) y recibe Bolívares (VES)
-        const vesDelivered = round2(amt * sRate);
-        const costInEur = vesDelivered / cRate;
+      // 5. EUR -> PEN (tasa cotizada en PEN/EUR)
+      if (rawIn === 'EUR' && rawOut === 'PEN') {
+        const penDelivered = round2(amt * sRate);
+        const costInEur = penDelivered / cRate;
         const profitEur = round2(amt - costInEur);
         const profitUsd = round2((profitEur / eurUsdRate) + fee);
         const profitVes = round2(profitUsd * vesCostRate);
         const marginPct = amt > 0 ? round2((profitEur / amt) * 100) : 0;
         return {
           totalClientPays: round2(amt),
-          amountOut: vesDelivered,
+          amountOut: penDelivered,
           profitUsd,
           profitVes,
           profitEur,
@@ -207,56 +223,34 @@
         };
       }
 
-      if (direction === 'USD_TO_EUR') {
-        // Cliente entrega USD/USDT y recibe Euros (EUR)
-        const totalClientPays = round2(amt + fee);
-        const eurDelivered = round2(amt * sRate);
-        const costInUsd = eurDelivered / cRate;
-        const profitUsd = round2(totalClientPays - costInUsd);
+      // 6. PEN -> EUR (tasa cotizada en PEN/EUR)
+      if (rawIn === 'PEN' && rawOut === 'EUR') {
+        const eurDelivered = round2(amt / sRate);
+        const netEurOut = Math.max(0, round2(eurDelivered - (fee * eurUsdRate)));
+        const costInPen = netEurOut * cRate;
+        const profitPen = round2(amt - costInPen);
+        const profitUsd = round2(profitPen / penUsdRate);
         const profitVes = round2(profitUsd * vesCostRate);
-        const marginPct = totalClientPays > 0 ? round2((profitUsd / totalClientPays) * 100) : 0;
-        return {
-          totalClientPays,
-          amountOut: eurDelivered,
-          profitUsd,
-          profitVes,
-          marginPct
-        };
-      }
-
-      if (direction === 'EUR_TO_USD') {
-        // Cliente entrega Euros (EUR) y recibe USD/USDT
-        const usdDelivered = round2(amt / sRate);
-        const netUsdOut = Math.max(0, round2(usdDelivered - fee));
-        const costInEur = netUsdOut * cRate;
-        const profitEur = round2(amt - costInEur);
-        const profitUsd = round2(profitEur / cRate);
-        const profitVes = round2(profitUsd * vesCostRate);
-        const marginPct = amt > 0 ? round2((profitEur / amt) * 100) : 0;
+        const marginPct = amt > 0 ? round2((profitPen / amt) * 100) : 0;
         return {
           totalClientPays: round2(amt),
-          amountOut: netUsdOut,
+          amountOut: netEurOut,
           profitUsd,
           profitVes,
-          profitEur,
+          profitPen,
           marginPct
         };
       }
 
-      // Caso principal: USD / USDT -> VES
-      const totalClientPays = round2(amt + fee);
-      const vesDelivered = round2(amt * sRate);
-      const costInUsd = vesDelivered / cRate;
-      const profitUsd = round2(totalClientPays - costInUsd);
-      const profitVes = round2(profitUsd * cRate);
-      const marginPct = totalClientPays > 0 ? round2((profitUsd / totalClientPays) * 100) : 0;
-
+      // Respaldo (misma moneda 1:1)
+      const netOut = Math.max(0, round2((amt * sRate) - fee));
+      const profitUsd = round2(fee);
       return {
-        totalClientPays,
-        amountOut: vesDelivered,
+        totalClientPays: round2(amt + fee),
+        amountOut: netOut,
         profitUsd,
-        profitVes,
-        marginPct
+        profitVes: round2(profitUsd * vesCostRate),
+        marginPct: amt > 0 ? round2((profitUsd / amt) * 100) : 0
       };
     },
 

@@ -288,6 +288,13 @@
     return `${prefix}${fmtNum(Math.abs(val))} ${currency || 'USD'}`;
   }
 
+  const PAIR_DOT_COLORS = {
+    USD: 'bg-info',
+    PEN: 'bg-success',
+    EUR: 'bg-warning',
+    VES: 'bg-brand-orange'
+  };
+
   function getPairMeta(direction) {
     const { settings, marketRates: mr = {} } = Store.state;
     const vesSell = Number(settings.sellRate) || Number(mr.oficial) || 0;
@@ -300,58 +307,136 @@
     const eurAsk = Number(mr.eurAsk) || 0.94;
     const eurVesBcv = Number(mr.eurBcv) || (eurAsk > 0 && vesSell > 0 ? vesSell / eurAsk : 0);
     const eurVesCost = Number(mr.eurVesCost) || Number(mr.eurParalelo) || (eurAsk > 0 && vesCost > 0 ? vesCost / eurAsk : 0);
+    const penPerEur = eurAsk > 0 ? penAsk / eurAsk : 3.72;
 
     const map = {
       USD_TO_VES: {
         inUnit: 'USD', inRegUnit: 'USD/USDT', outUnit: 'VES',
         inFilter: 'USD_GROUP', outFilter: 'VES',
         sellLabel: 'Tasa al cliente (VES/USD)', costLabel: 'Costo reposición (VES/USD)',
+        regSellLabel: 'Cliente (VES/USD)', regCostLabel: 'Costo (VES/USD)',
         defaultSell: vesSell, defaultCost: vesCost
       },
       EUR_TO_VES: {
         inUnit: 'EUR', inRegUnit: 'EUR (€)', outUnit: 'VES',
         inFilter: 'EUR', outFilter: 'VES',
         sellLabel: 'Tasa al cliente (VES/EUR)', costLabel: 'Costo reposición (VES/EUR)',
+        regSellLabel: 'Cliente (VES/EUR)', regCostLabel: 'Costo (VES/EUR)',
         defaultSell: eurVesBcv, defaultCost: eurVesCost
       },
       PEN_TO_VES: {
         inUnit: 'PEN', inRegUnit: 'PEN (Soles)', outUnit: 'VES',
         inFilter: 'PEN', outFilter: 'VES',
         sellLabel: 'Tasa al cliente (VES/PEN)', costLabel: 'Costo reposición (VES/PEN)',
+        regSellLabel: 'Cliente (VES/PEN)', regCostLabel: 'Costo (VES/PEN)',
         defaultSell: penVesBcv, defaultCost: penVesCost
       },
       VES_TO_USD: {
         inUnit: 'VES', inRegUnit: 'VES', outUnit: 'USD',
         inFilter: 'VES', outFilter: 'USD_GROUP',
         sellLabel: 'Tasa al cliente (VES/USD)', costLabel: 'Costo reposición (VES/USD)',
+        regSellLabel: 'Cliente (VES/USD)', regCostLabel: 'Costo (VES/USD)',
         defaultSell: vesCost, defaultCost: vesSell
+      },
+      VES_TO_EUR: {
+        inUnit: 'VES', inRegUnit: 'VES', outUnit: 'EUR',
+        inFilter: 'VES', outFilter: 'EUR',
+        sellLabel: 'Tasa al cliente (VES/EUR)', costLabel: 'Costo reposición (VES/EUR)',
+        regSellLabel: 'Cliente (VES/EUR)', regCostLabel: 'Costo (VES/EUR)',
+        defaultSell: eurVesCost, defaultCost: eurVesBcv
+      },
+      VES_TO_PEN: {
+        inUnit: 'VES', inRegUnit: 'VES', outUnit: 'PEN',
+        inFilter: 'VES', outFilter: 'PEN',
+        sellLabel: 'Tasa al cliente (VES/PEN)', costLabel: 'Costo reposición (VES/PEN)',
+        regSellLabel: 'Cliente (VES/PEN)', regCostLabel: 'Costo (VES/PEN)',
+        defaultSell: penVesCost, defaultCost: penVesBcv
       },
       USD_TO_EUR: {
         inUnit: 'USD', inRegUnit: 'USD/USDT', outUnit: 'EUR',
         inFilter: 'USD_GROUP', outFilter: 'EUR',
         sellLabel: 'Tasa al cliente (EUR/USD)', costLabel: 'Costo reposición (EUR/USD)',
+        regSellLabel: 'Cliente (EUR/USD)', regCostLabel: 'Costo (EUR/USD)',
         defaultSell: eurBid, defaultCost: eurAsk
       },
       EUR_TO_USD: {
         inUnit: 'EUR', inRegUnit: 'EUR (€)', outUnit: 'USD',
         inFilter: 'EUR', outFilter: 'USD_GROUP',
         sellLabel: 'Tasa al cliente (EUR/USD)', costLabel: 'Costo reposición (EUR/USD)',
+        regSellLabel: 'Cliente (EUR/USD)', regCostLabel: 'Costo (EUR/USD)',
         defaultSell: eurAsk, defaultCost: eurBid
       },
       USD_TO_PEN: {
         inUnit: 'USD', inRegUnit: 'USD/USDT', outUnit: 'PEN',
         inFilter: 'USD_GROUP', outFilter: 'PEN',
         sellLabel: 'Tasa al cliente (PEN/USD)', costLabel: 'Costo reposición (PEN/USD)',
+        regSellLabel: 'Cliente (PEN/USD)', regCostLabel: 'Costo (PEN/USD)',
         defaultSell: penBid, defaultCost: penAsk
       },
       PEN_TO_USD: {
         inUnit: 'PEN', inRegUnit: 'PEN (Soles)', outUnit: 'USD',
         inFilter: 'PEN', outFilter: 'USD_GROUP',
         sellLabel: 'Tasa al cliente (PEN/USD)', costLabel: 'Costo reposición (PEN/USD)',
+        regSellLabel: 'Cliente (PEN/USD)', regCostLabel: 'Costo (PEN/USD)',
         defaultSell: penAsk, defaultCost: penBid
+      },
+      EUR_TO_PEN: {
+        inUnit: 'EUR', inRegUnit: 'EUR (€)', outUnit: 'PEN',
+        inFilter: 'EUR', outFilter: 'PEN',
+        sellLabel: 'Tasa al cliente (PEN/EUR)', costLabel: 'Costo reposición (PEN/EUR)',
+        regSellLabel: 'Cliente (PEN/EUR)', regCostLabel: 'Costo (PEN/EUR)',
+        defaultSell: penPerEur * 0.96, defaultCost: penPerEur
+      },
+      PEN_TO_EUR: {
+        inUnit: 'PEN', inRegUnit: 'PEN (Soles)', outUnit: 'EUR',
+        inFilter: 'PEN', outFilter: 'EUR',
+        sellLabel: 'Tasa al cliente (PEN/EUR)', costLabel: 'Costo reposición (PEN/EUR)',
+        regSellLabel: 'Cliente (PEN/EUR)', regCostLabel: 'Costo (PEN/EUR)',
+        defaultSell: penPerEur * 1.04, defaultCost: penPerEur
       }
     };
     return map[direction] || map.USD_TO_VES;
+  }
+
+  function applyPairControls(prefix, direction) {
+    const [inCurr = 'USD', outCurr = 'VES'] = String(direction || 'USD_TO_VES').split('_TO_');
+    const dirEl = document.getElementById(`${prefix}-direction`);
+    const inSel = document.getElementById(`${prefix}-curr-in`);
+    const outSel = document.getElementById(`${prefix}-curr-out`);
+    const dotIn = document.getElementById(`${prefix}-dot-in`);
+    const dotOut = document.getElementById(`${prefix}-dot-out`);
+
+    if (dirEl) dirEl.value = `${inCurr}_TO_${outCurr}`;
+    if (inSel) inSel.value = inCurr;
+    if (outSel) outSel.value = outCurr;
+    if (dotIn) dotIn.className = `w-2.5 h-2.5 rounded-full ${PAIR_DOT_COLORS[inCurr] || 'bg-info'} shrink-0`;
+    if (dotOut) dotOut.className = `w-2.5 h-2.5 rounded-full ${PAIR_DOT_COLORS[outCurr] || 'bg-brand-orange'} shrink-0`;
+  }
+
+  function bindCurrencyPairSelectors(prefix, onDirectionChange) {
+    const inSel = document.getElementById(`${prefix}-curr-in`);
+    const outSel = document.getElementById(`${prefix}-curr-out`);
+    const dirEl = document.getElementById(`${prefix}-direction`);
+    if (!inSel || !outSel || !dirEl) return;
+
+    const handleChange = (changedSide) => {
+      const [prevIn = 'USD', prevOut = 'VES'] = (dirEl.value || 'USD_TO_VES').split('_TO_');
+      let nextIn = inSel.value;
+      let nextOut = outSel.value;
+
+      // Si elige la misma moneda en ambos lados, intercambia automáticamente con la otra
+      if (nextIn === nextOut) {
+        if (changedSide === 'in') nextOut = prevIn;
+        else nextIn = prevOut;
+      }
+
+      const nextDir = `${nextIn}_TO_${nextOut}`;
+      applyPairControls(prefix, nextDir);
+      onDirectionChange(nextDir);
+    };
+
+    inSel.addEventListener('change', () => handleChange('in'));
+    outSel.addEventListener('change', () => handleChange('out'));
   }
 
   function fmtSignedUsd(amount) {
@@ -751,15 +836,10 @@
   // ---- Simulador de Margen en Dashboard ----
   function syncDashboardCalculatorUI() {
     const dir = document.getElementById('calc-direction')?.value || 'USD_TO_VES';
+    applyPairControls('calc', dir);
     const meta = getPairMeta(dir);
-    document.getElementById('calc-unit-in').textContent = meta.inUnit;
-    document.getElementById('calc-unit-out').textContent = meta.outUnit;
     document.getElementById('calc-sell-rate-label').textContent = meta.sellLabel;
     document.getElementById('calc-cost-rate-label').textContent = meta.costLabel;
-
-    const colorMap = { USD: 'bg-info', PEN: 'bg-success', EUR: 'bg-warning', VES: 'bg-brand-orange' };
-    document.getElementById('calc-dot-in').className = `w-2.5 h-2.5 rounded-full ${colorMap[meta.inUnit] || 'bg-info'}`;
-    document.getElementById('calc-dot-out').className = `w-2.5 h-2.5 rounded-full ${colorMap[meta.outUnit] || 'bg-brand-orange'}`;
 
     setMoneyInput(document.getElementById('calc-sell-rate'), meta.defaultSell);
     setMoneyInput(document.getElementById('calc-cost-rate'), meta.defaultCost);
@@ -801,7 +881,7 @@
     const { settings } = Store.state;
     const dir = prefill.direction || 'USD_TO_VES';
     const meta = getPairMeta(dir);
-    document.getElementById('reg-direction').value = dir;
+    applyPairControls('reg', dir);
     setMoneyInput(document.getElementById('reg-amount-in'), prefill.amountIn !== undefined && prefill.amountIn > 0 ? prefill.amountIn : 0);
     setMoneyInput(document.getElementById('reg-sell-rate'), prefill.sellRate !== undefined ? prefill.sellRate : meta.defaultSell);
     setMoneyInput(document.getElementById('reg-cost-rate'), prefill.costRate !== undefined ? prefill.costRate : meta.defaultCost);
@@ -876,8 +956,11 @@
     const costRate = parseMoney(document.getElementById('reg-cost-rate').value);
     const feeUsd = parseMoney(document.getElementById('reg-fee-usd').value);
 
-    document.getElementById('reg-unit-in').textContent = meta.inRegUnit;
-    document.getElementById('reg-unit-out').textContent = meta.outUnit;
+    applyPairControls('reg', direction);
+    const sellLbl = document.getElementById('reg-sell-rate-label');
+    const costLbl = document.getElementById('reg-cost-rate-label');
+    if (sellLbl) sellLbl.textContent = meta.regSellLabel;
+    if (costLbl) costLbl.textContent = meta.regCostLabel;
 
     const calc = Store.calculateRemittance({ direction, amountIn, feeUsd, sellRate, costRate });
 
@@ -2268,7 +2351,7 @@
     });
 
     // Simulador de Dashboard
-    document.getElementById('calc-direction')?.addEventListener('change', syncDashboardCalculatorUI);
+    bindCurrencyPairSelectors('calc', syncDashboardCalculatorUI);
     ['calc-send', 'calc-sell-rate', 'calc-cost-rate'].forEach((id) => {
       document.getElementById(id)?.addEventListener('input', updateDashboardCalculator);
     });
@@ -2294,8 +2377,7 @@
     document.getElementById('btn-reg-new-client')?.addEventListener('click', () => openClientModal(null));
 
     // Flujo de registro de remesa
-    document.getElementById('reg-direction')?.addEventListener('change', () => {
-      const dir = document.getElementById('reg-direction').value;
+    bindCurrencyPairSelectors('reg', (dir) => {
       const meta = getPairMeta(dir);
       setMoneyInput(document.getElementById('reg-sell-rate'), meta.defaultSell);
       setMoneyInput(document.getElementById('reg-cost-rate'), meta.defaultCost);

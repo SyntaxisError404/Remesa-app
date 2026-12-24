@@ -531,25 +531,13 @@
             <!-- Calculadora de Cotización y Ganancia (Adaptada para Operador) -->
             <section aria-labelledby="calc-heading"
               class="lg:col-span-5 bg-light-surface-card border border-light-outline rounded-lg p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
-              <header class="flex flex-wrap items-center justify-between gap-2">
+              <header class="flex items-center justify-between gap-2">
                 <h2 id="calc-heading" class="font-title text-title-md text-light-on-surface">Simulador de margen</h2>
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <select id="calc-direction" aria-label="Monedas del simulador"
-                    class="bg-light-surface border border-light-outline rounded-full pl-3 pr-8 py-1 font-label text-[11px] text-light-on-surface whitespace-nowrap focus:border-brand-orange focus:ring-brand-orange">
-                    <option value="USD_TO_VES">USD → VES</option>
-                    <option value="EUR_TO_VES">EUR → VES</option>
-                    <option value="PEN_TO_VES">PEN → VES</option>
-                    <option value="VES_TO_USD">VES → USD</option>
-                    <option value="USD_TO_EUR">USD → EUR</option>
-                    <option value="EUR_TO_USD">EUR → USD</option>
-                    <option value="USD_TO_PEN">USD → PEN</option>
-                    <option value="PEN_TO_USD">PEN → USD</option>
-                  </select>
-                  <button type="button" data-nav="cierre" id="calc-rate-badge"
-                    class="font-mono text-[11px] sm:text-[12px] text-brand-orange-text bg-brand-orange-tint px-2.5 py-1 rounded-full tabular-nums whitespace-nowrap hover:opacity-80">
-                    -- / -- Bs
-                  </button>
-                </div>
+                <input type="hidden" id="calc-direction" value="USD_TO_VES">
+                <button type="button" data-nav="cierre" id="calc-rate-badge"
+                  class="font-mono text-[11px] sm:text-[12px] text-brand-orange-text bg-brand-orange-tint px-2.5 py-1 rounded-full tabular-nums whitespace-nowrap hover:opacity-80">
+                  -- / -- Bs
+                </button>
               </header>
 
               <div class="flex flex-col gap-gutter-sm">
@@ -562,11 +550,18 @@
                     <input id="calc-send" type="text" inputmode="decimal" data-money-input="2" value="0,00" placeholder="0,00"
                       class="w-full bg-transparent border-0 p-0 font-headline text-headline-md text-light-on-surface tabular-nums focus:ring-0">
                   </div>
-                  <div
-                    class="flex items-center gap-2 bg-light-surface-card border border-light-outline rounded-full px-3 py-1.5 shrink-0">
-                    <span id="calc-dot-in" class="w-2.5 h-2.5 rounded-full bg-info"></span>
-                    <span id="calc-unit-in" class="font-label text-label-md text-light-on-surface">USD</span>
-                  </div>
+                  <label
+                    class="relative flex items-center gap-1.5 bg-light-surface-card border border-light-outline hover:border-brand-orange rounded-full pl-3 pr-2.5 py-1.5 shrink-0 cursor-pointer transition-colors">
+                    <span id="calc-dot-in" class="w-2.5 h-2.5 rounded-full bg-info shrink-0"></span>
+                    <select id="calc-curr-in" aria-label="Moneda que entrega el cliente"
+                      class="appearance-none bg-none bg-transparent border-0 p-0 pr-5 font-label text-label-md text-light-on-surface cursor-pointer focus:ring-0">
+                      <option value="USD">USD</option>
+                      <option value="EUR">EUR</option>
+                      <option value="PEN">PEN</option>
+                      <option value="VES">VES</option>
+                    </select>
+                    <span class="material-symbols-outlined text-[16px] text-light-on-surface-muted pointer-events-none absolute right-2">expand_more</span>
+                  </label>
                 </div>
 
                 <!-- Tasas editables al vuelo para cotizar -->
@@ -592,11 +587,18 @@
                     <p id="calc-receive" class="font-headline text-headline-md text-light-on-surface tabular-nums">
                       0,00</p>
                   </div>
-                  <div
-                    class="flex items-center gap-2 bg-light-surface-card border border-light-outline rounded-full px-3 py-1.5 shrink-0">
-                    <span id="calc-dot-out" class="w-2.5 h-2.5 rounded-full bg-brand-orange"></span>
-                    <span id="calc-unit-out" class="font-label text-label-md text-light-on-surface">VES</span>
-                  </div>
+                  <label
+                    class="relative flex items-center gap-1.5 bg-light-surface-card border border-light-outline hover:border-brand-orange rounded-full pl-3 pr-2.5 py-1.5 shrink-0 cursor-pointer transition-colors">
+                    <span id="calc-dot-out" class="w-2.5 h-2.5 rounded-full bg-brand-orange shrink-0"></span>
+                    <select id="calc-curr-out" aria-label="Moneda a entregar en destino"
+                      class="appearance-none bg-none bg-transparent border-0 p-0 pr-5 font-label text-label-md text-light-on-surface cursor-pointer focus:ring-0">
+                      <option value="VES">VES</option>
+                      <option value="USD">USD</option>
+                      <option value="EUR">EUR</option>
+                      <option value="PEN">PEN</option>
+                    </select>
+                    <span class="material-symbols-outlined text-[16px] text-light-on-surface-muted pointer-events-none absolute right-2">expand_more</span>
+                  </label>
                 </div>
               </div>
 
@@ -684,18 +686,7 @@
               class="bg-light-surface-card border border-light-outline rounded-lg p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
               <div class="flex items-center justify-between gap-2">
                 <h2 class="font-headline text-headline-md text-light-on-surface">Montos y tasas aplicadas</h2>
-                <!-- Selector Dirección -->
-                <select id="reg-direction"
-                  class="bg-light-surface border border-light-outline rounded-full pl-3.5 pr-9 py-1.5 font-label text-label-sm text-light-on-surface whitespace-nowrap shrink-0 focus:border-brand-orange focus:ring-brand-orange">
-                  <option value="USD_TO_VES">USD/USDT → VES</option>
-                  <option value="EUR_TO_VES">EUR (€) → VES</option>
-                  <option value="PEN_TO_VES">PEN (Soles) → VES</option>
-                  <option value="VES_TO_USD">VES → USD/USDT</option>
-                  <option value="USD_TO_EUR">USD/USDT → EUR (€)</option>
-                  <option value="EUR_TO_USD">EUR (€) → USD/USDT</option>
-                  <option value="USD_TO_PEN">USD/USDT → PEN (Soles)</option>
-                  <option value="PEN_TO_USD">PEN (Soles) → USD/USDT</option>
-                </select>
+                <input type="hidden" id="reg-direction" value="USD_TO_VES">
               </div>
 
               <div class="flex flex-col gap-gutter-sm">
@@ -707,18 +698,28 @@
                     <input id="reg-amount-in" type="text" inputmode="decimal" data-money-input="2" value="0,00" placeholder="0,00" required
                       class="w-full bg-transparent border-0 p-0 font-display text-display-lg-mobile text-light-on-surface tabular-nums focus:ring-0">
                   </div>
-                  <span id="reg-unit-in"
-                    class="font-label text-label-lg text-light-on-surface bg-light-surface-card border border-light-outline px-3 py-1.5 rounded-full">USD</span>
+                  <label
+                    class="relative flex items-center gap-1.5 bg-light-surface-card border border-light-outline hover:border-brand-orange rounded-full pl-3 pr-2.5 py-1.5 shrink-0 cursor-pointer transition-colors">
+                    <span id="reg-dot-in" class="w-2.5 h-2.5 rounded-full bg-info shrink-0"></span>
+                    <select id="reg-curr-in" aria-label="Moneda recibida del cliente"
+                      class="appearance-none bg-none bg-transparent border-0 p-0 pr-5 font-label text-label-lg text-light-on-surface cursor-pointer focus:ring-0">
+                      <option value="USD">USD</option>
+                      <option value="EUR">EUR</option>
+                      <option value="PEN">PEN</option>
+                      <option value="VES">VES</option>
+                    </select>
+                    <span class="material-symbols-outlined text-[16px] text-light-on-surface-muted pointer-events-none absolute right-2">expand_more</span>
+                  </label>
                 </div>
 
                 <div class="grid grid-cols-3 gap-gutter-sm">
                   <label class="bg-light-surface border border-light-outline rounded-md p-2.5 flex flex-col gap-0.5">
-                    <span class="font-label text-[11px] text-light-on-surface-muted">Tasa Cliente</span>
+                    <span id="reg-sell-rate-label" class="font-label text-[11px] text-light-on-surface-muted truncate">Tasa Cliente</span>
                     <input id="reg-sell-rate" type="text" inputmode="decimal" data-money-input="2" value="0,00" required
                       class="w-full bg-transparent border-0 p-0 font-mono text-mono-md text-light-on-surface tabular-nums focus:ring-0">
                   </label>
                   <label class="bg-light-surface border border-light-outline rounded-md p-2.5 flex flex-col gap-0.5">
-                    <span class="font-label text-[11px] text-light-on-surface-muted">Tasa Costo</span>
+                    <span id="reg-cost-rate-label" class="font-label text-[11px] text-light-on-surface-muted truncate">Tasa Costo</span>
                     <input id="reg-cost-rate" type="text" inputmode="decimal" data-money-input="2" value="0,00" required
                       class="w-full bg-transparent border-0 p-0 font-mono text-mono-md text-light-on-surface tabular-nums focus:ring-0">
                   </label>
@@ -737,8 +738,18 @@
                     <p id="reg-amount-out"
                       class="font-display text-display-lg-mobile text-light-on-surface tabular-nums">0.00</p>
                   </div>
-                  <span id="reg-unit-out"
-                    class="font-label text-label-lg text-light-on-surface bg-light-surface-card border border-light-outline px-3 py-1.5 rounded-full">VES</span>
+                  <label
+                    class="relative flex items-center gap-1.5 bg-light-surface-card border border-light-outline hover:border-brand-orange rounded-full pl-3 pr-2.5 py-1.5 shrink-0 cursor-pointer transition-colors">
+                    <span id="reg-dot-out" class="w-2.5 h-2.5 rounded-full bg-brand-orange shrink-0"></span>
+                    <select id="reg-curr-out" aria-label="Moneda a entregar en destino"
+                      class="appearance-none bg-none bg-transparent border-0 p-0 pr-5 font-label text-label-lg text-light-on-surface cursor-pointer focus:ring-0">
+                      <option value="VES">VES</option>
+                      <option value="USD">USD</option>
+                      <option value="EUR">EUR</option>
+                      <option value="PEN">PEN</option>
+                    </select>
+                    <span class="material-symbols-outlined text-[16px] text-light-on-surface-muted pointer-events-none absolute right-2">expand_more</span>
+                  </label>
                 </div>
               </div>
 
@@ -1766,8 +1777,8 @@
 
   <!-- Scripts de la Aplicación (sin CORS en file://) -->
   <script src="js/data.js?v=4"></script>
-  <script src="js/store.js?v=5"></script>
-  <script src="js/app.js?v=16"></script>
+  <script src="js/store.js?v=6"></script>
+  <script src="js/app.js?v=17"></script>
 </body>
 
 </html>
