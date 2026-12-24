@@ -1752,19 +1752,6 @@
       renderClientsDirectory();
     });
 
-    // Exportar CSV
-    document.getElementById('btn-export-csv')?.addEventListener('click', () => {
-      const csv = Store.exportTransactionsCSV();
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `libro-remesas-${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('Libro diario exportado a CSV.');
-    });
-
     // Modal Cliente Submit
     document.getElementById('form-client')?.addEventListener('submit', (e) => {
       e.preventDefault();
