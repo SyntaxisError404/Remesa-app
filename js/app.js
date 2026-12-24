@@ -1042,7 +1042,7 @@
           <div id="printable-receipt" class="bg-light-surface-card border border-light-outline rounded-lg p-gutter-lg shadow-sm flex flex-col gap-3">
             <div class="flex items-center justify-between border-b border-light-outline pb-2.5">
               <div class="flex items-center gap-2.5">
-                <img src="assets/logo.png" alt="" class="w-9 h-9 rounded-md object-cover shrink-0">
+                <img src="assets/logo.png?v=2" alt="" class="w-9 h-9 rounded-md object-cover shrink-0">
                 <div>
                   <span class="font-headline text-title-md text-light-on-surface">${escapeHtml(bizName)}</span>
                   <p class="font-body text-body-sm text-light-on-surface-muted">Comprobante de operación</p>
