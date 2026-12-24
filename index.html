@@ -547,7 +547,7 @@
                   <div class="flex flex-col gap-0.5 flex-1 min-w-0">
                     <label for="calc-send" class="font-label text-label-sm text-light-on-surface-muted">Cliente
                       entrega</label>
-                    <input id="calc-send" type="text" inputmode="decimal" data-money-input="2" value="" placeholder="0,00"
+                    <input id="calc-send" type="text" inputmode="decimal" data-money-input="2" value="0,00" placeholder="0,00"
                       class="w-full bg-transparent border-0 p-0 font-headline text-headline-md text-light-on-surface tabular-nums focus:ring-0">
                   </div>
                   <label
@@ -568,12 +568,12 @@
                 <div class="grid grid-cols-2 gap-gutter-sm">
                   <div class="bg-light-surface border border-light-outline rounded-md px-3 py-2 flex flex-col">
                     <label id="calc-sell-rate-label" for="calc-sell-rate" class="font-label text-[11px] text-light-on-surface-muted truncate">Tasa al cliente (VES)</label>
-                    <input id="calc-sell-rate" type="text" inputmode="decimal" data-money-input="2" value="" placeholder="0,00"
+                    <input id="calc-sell-rate" type="text" inputmode="decimal" data-money-input="2" value="0,00" placeholder="0,00"
                       class="w-full bg-transparent border-0 p-0 font-mono text-mono-md text-light-on-surface tabular-nums focus:ring-0">
                   </div>
                   <div class="bg-light-surface border border-light-outline rounded-md px-3 py-2 flex flex-col">
                     <label id="calc-cost-rate-label" for="calc-cost-rate" class="font-label text-[11px] text-light-on-surface-muted truncate">Costo reposición (VES)</label>
-                    <input id="calc-cost-rate" type="text" inputmode="decimal" data-money-input="2" value="" placeholder="0,00"
+                    <input id="calc-cost-rate" type="text" inputmode="decimal" data-money-input="2" value="0,00" placeholder="0,00"
                       class="w-full bg-transparent border-0 p-0 font-mono text-mono-md text-light-on-surface tabular-nums focus:ring-0">
                   </div>
                 </div>
@@ -695,7 +695,7 @@
                   <div class="flex flex-col gap-0.5 flex-1 min-w-0">
                     <label for="reg-amount-in" id="reg-label-in"
                       class="font-label text-label-sm text-light-on-surface-muted">Monto recibido del cliente</label>
-                    <input id="reg-amount-in" type="text" inputmode="decimal" data-money-input="2" value="" placeholder="0,00" required
+                    <input id="reg-amount-in" type="text" inputmode="decimal" data-money-input="2" value="0,00" placeholder="0,00" required
                       class="w-full bg-transparent border-0 p-0 font-display text-display-lg-mobile text-light-on-surface tabular-nums focus:ring-0">
                   </div>
                   <label
@@ -715,17 +715,17 @@
                 <div class="grid grid-cols-3 gap-gutter-sm">
                   <label class="bg-light-surface border border-light-outline rounded-md p-2.5 flex flex-col gap-0.5">
                     <span id="reg-sell-rate-label" class="font-label text-[11px] text-light-on-surface-muted truncate">Tasa Cliente</span>
-                    <input id="reg-sell-rate" type="text" inputmode="decimal" data-money-input="2" value="" placeholder="0,00" required
+                    <input id="reg-sell-rate" type="text" inputmode="decimal" data-money-input="2" value="0,00" placeholder="0,00" required
                       class="w-full bg-transparent border-0 p-0 font-mono text-mono-md text-light-on-surface tabular-nums focus:ring-0">
                   </label>
                   <label class="bg-light-surface border border-light-outline rounded-md p-2.5 flex flex-col gap-0.5">
                     <span id="reg-cost-rate-label" class="font-label text-[11px] text-light-on-surface-muted truncate">Tasa Costo</span>
-                    <input id="reg-cost-rate" type="text" inputmode="decimal" data-money-input="2" value="" placeholder="0,00" required
+                    <input id="reg-cost-rate" type="text" inputmode="decimal" data-money-input="2" value="0,00" placeholder="0,00" required
                       class="w-full bg-transparent border-0 p-0 font-mono text-mono-md text-light-on-surface tabular-nums focus:ring-0">
                   </label>
                   <label class="bg-light-surface border border-light-outline rounded-md p-2.5 flex flex-col gap-0.5">
                     <span class="font-label text-[11px] text-light-on-surface-muted">Comisión ($)</span>
-                    <input id="reg-fee-usd" type="text" inputmode="decimal" data-money-input="2" value="" placeholder="0,00"
+                    <input id="reg-fee-usd" type="text" inputmode="decimal" data-money-input="2" value="0,00" placeholder="0,00"
                       class="w-full bg-transparent border-0 p-0 font-mono text-mono-md text-light-on-surface tabular-nums focus:ring-0">
                   </label>
                 </div>
@@ -1550,7 +1550,7 @@
           </label>
           <label class="flex flex-col gap-1">
             <span class="font-label text-label-md text-light-on-surface">Saldo inicial</span>
-            <input id="acc-balance" type="text" inputmode="decimal" data-money-input="2" value="" placeholder="0,00"
+            <input id="acc-balance" type="text" inputmode="decimal" data-money-input="2" value="0,00" placeholder="0,00"
               class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-mono text-mono-md">
           </label>
         </div>
@@ -1588,7 +1588,7 @@
           <span class="font-label text-label-sm text-error">1. Sale de tu cuenta:</span>
           <select id="ex-account-out"
             class="w-full bg-light-surface-card border border-light-outline rounded-md px-3 py-2 font-body text-body-md"></select>
-          <input id="ex-amount-out" type="text" inputmode="decimal" data-money-input="2" value="" required
+          <input id="ex-amount-out" type="text" inputmode="decimal" data-money-input="2" value="0,00" required
             placeholder="0,00"
             class="w-full bg-light-surface-card border border-light-outline rounded-md px-3 py-2 font-mono text-mono-md">
         </div>
@@ -1600,7 +1600,7 @@
           </div>
           <select id="ex-account-in"
             class="w-full bg-light-surface-card border border-light-outline rounded-md px-3 py-2 font-body text-body-md"></select>
-          <input id="ex-amount-in" type="text" inputmode="decimal" data-money-input="2" value="" required
+          <input id="ex-amount-in" type="text" inputmode="decimal" data-money-input="2" value="0,00" required
             placeholder="0,00"
             class="w-full bg-light-surface-card border border-light-outline rounded-md px-3 py-2 font-mono text-mono-md">
         </div>
@@ -1647,7 +1647,7 @@
           </label>
           <label class="flex flex-col gap-1">
             <span class="font-label text-label-md text-light-on-surface">Monto</span>
-            <input id="adj-amount" type="text" inputmode="decimal" data-money-input="2" value="" required placeholder="0,00"
+            <input id="adj-amount" type="text" inputmode="decimal" data-money-input="2" value="0,00" required placeholder="0,00"
               class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-mono text-mono-md">
           </label>
         </div>
@@ -1778,7 +1778,7 @@
   <!-- Scripts de la Aplicación (sin CORS en file://) -->
   <script src="js/data.js?v=4"></script>
   <script src="js/store.js?v=6"></script>
-  <script src="js/app.js?v=18"></script>
+  <script src="js/app.js?v=19"></script>
 </body>
 
 </html>
