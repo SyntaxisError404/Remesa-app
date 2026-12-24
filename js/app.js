@@ -1432,7 +1432,7 @@
     }
 
     if (password !== PREDETERMINED_PASSWORD) {
-      if (errorText) errorText.textContent = 'Contraseña incorrecta. Solo se permite la clave predeterminada.';
+      if (errorText) errorText.textContent = 'Contraseña incorrecta. Intenta nuevamente.';
       if (errorBox) errorBox.hidden = false;
       const passInput = document.getElementById('login-password');
       if (passInput) {
