@@ -1,0 +1,1602 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VíaPay Control — Libro Contable de Remesas</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    /** @type {import('tailwindcss').Config} */
+    globalThis.tailwind = globalThis.tailwind || {};
+    globalThis.tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'brand-orange': '#FF6B00',
+            'brand-orange-soft': '#FF8C33',
+            'brand-orange-text': '#B74C00',
+            'brand-orange-tint': '#FFEDE6',
+            'surface-dark': '#1E2229',
+            'on-surface-dark': '#FFFFFF',
+            'on-surface-dark-muted': '#A4ABBB',
+            'success': '#15803D',
+            'success-bg': '#DCFCE7',
+            'warning': '#B45309',
+            'warning-bg': '#FEF3C7',
+            'info': '#1D4ED8',
+            'info-bg': '#DBEAFE',
+            'error': '#BA1A1A',
+            'error-bg': '#FFDAD6',
+            'light-primary': '#FF6B00',
+            'light-on-primary': '#1A1D23',
+            'light-surface': '#F4F5F7',
+            'light-surface-card': '#FFFFFF',
+            'light-on-surface': '#1A1D23',
+            'light-on-surface-muted': '#69707E',
+            'light-outline': '#E5E7EB',
+          },
+          borderRadius: {
+            'sm': '8px',
+            'DEFAULT': '12px',
+            'md': '12px',
+            'lg': '16px',
+            'xl': '20px',
+            'full': '9999px',
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '12px',
+            'gutter-lg': '16px',
+            'gutter-xl': '24px',
+            'section': '24px',
+            'page-margin': '16px',
+          },
+          fontFamily: {
+            'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+            'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+            'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+            'body': ['"Instrument Sans"', 'sans-serif'],
+            'label': ['"Instrument Sans"', 'sans-serif'],
+            'mono': ['"Spline Sans Mono"', 'monospace'],
+          },
+          fontSize: {
+            'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '800' }],
+            'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '800' }],
+            'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '700' }],
+            'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '700' }],
+            'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+            'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+            'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+            'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+            'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+            'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+            'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+          },
+          transitionDuration: {
+            'state-change': '120ms',
+            'surface-enter': '220ms',
+          },
+          transitionTimingFunction: {
+            'state-change': 'ease-out',
+            'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
+    rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body class="bg-light-surface text-light-on-surface antialiased min-h-screen">
+
+  <!-- =======================================================================
+       PANTALLA DE LOGIN (Cualquier usuario + Contraseña predeterminada)
+       ======================================================================= -->
+  <div id="login-screen" class="min-h-screen flex flex-col items-center justify-center px-page-margin py-8">
+    <div class="animate-view w-full max-w-[400px] flex flex-col gap-gutter-lg">
+
+      <!-- Cabecera de Marca Oscura -->
+      <div
+        class="bg-surface-dark text-on-surface-dark rounded-xl p-gutter-xl shadow-sm flex flex-col items-center text-center gap-gutter-md">
+        <div
+          class="w-14 h-14 rounded-xl bg-light-on-surface border border-white/10 text-brand-orange flex items-center justify-center">
+          <span class="material-symbols-outlined text-[30px] icon-filled"
+            aria-hidden="true">account_balance_wallet</span>
+        </div>
+        <div class="flex flex-col gap-1">
+          <span class="font-label text-label-sm text-brand-orange-soft uppercase tracking-wider">Acceso Operador</span>
+          <h1 id="login-biz-title" class="font-headline text-headline-lg text-on-surface-dark">VíaPay Control</h1>
+          <p class="font-body text-body-sm text-on-surface-dark-muted">Libro Mayor y Control de Cuentas de Remesas</p>
+        </div>
+      </div>
+
+      <!-- Formulario de Acceso -->
+      <form id="form-login"
+        class="bg-light-surface-card border border-light-outline rounded-xl p-gutter-xl shadow-sm flex flex-col gap-gutter-md">
+        <div class="flex flex-col gap-0.5">
+          <h2 class="font-headline text-headline-md text-light-on-surface">Iniciar sesión</h2>
+        </div>
+
+        <!-- Alerta de Error -->
+        <div id="login-error" hidden role="alert"
+          class="bg-error-bg text-error rounded-md px-3.5 py-2.5 flex items-center gap-2 font-body text-body-sm">
+          <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">error</span>
+          <span id="login-error-text">Contraseña incorrecta. Intenta nuevamente.</span>
+        </div>
+
+        <!-- Campo Usuario -->
+        <label class="flex flex-col gap-1.5">
+          <span class="font-label text-label-md text-light-on-surface">Usuario</span>
+          <div class="relative flex items-center">
+            <span
+              class="material-symbols-outlined text-light-on-surface-muted text-[20px] absolute left-3.5 pointer-events-none"
+              aria-hidden="true">person</span>
+            <input id="login-username" type="text" required autocomplete="username" placeholder="Usuario"
+              class="w-full bg-light-surface border border-light-outline rounded-md pl-10 pr-3.5 py-2.5 font-body text-body-md text-light-on-surface uppercase placeholder:normal-case placeholder:text-light-on-surface-muted focus:border-brand-orange focus:ring-1 focus:ring-brand-orange focus:outline-none">
+          </div>
+        </label>
+
+        <!-- Campo Contraseña -->
+        <label class="flex flex-col gap-1.5">
+          <span class="font-label text-label-md text-light-on-surface">Contraseña</span>
+          <div class="relative flex items-center">
+            <span
+              class="material-symbols-outlined text-light-on-surface-muted text-[20px] absolute left-3.5 pointer-events-none"
+              aria-hidden="true">lock</span>
+            <input id="login-password" type="password" required autocomplete="current-password" placeholder="Contraseña"
+              class="w-full bg-light-surface border border-light-outline rounded-md pl-10 pr-11 py-2.5 font-mono text-mono-md text-light-on-surface placeholder:font-body placeholder:text-light-on-surface-muted focus:border-brand-orange focus:ring-1 focus:ring-brand-orange focus:outline-none">
+            <button id="btn-toggle-password" type="button" aria-label="Mostrar u ocultar contraseña"
+              class="absolute right-2.5 w-8 h-8 rounded-full hover:bg-light-outline/50 flex items-center justify-center text-light-on-surface-muted">
+              <span id="icon-toggle-password" class="material-symbols-outlined text-[19px]"
+                aria-hidden="true">visibility</span>
+            </button>
+          </div>
+        </label>
+
+        <button type="submit"
+          class="mt-1 w-full inline-flex items-center justify-center gap-2 bg-brand-orange hover:bg-brand-orange-soft text-light-on-primary font-label text-label-lg px-5 py-3.5 rounded-lg shadow-sm transition-colors">
+          <span>Entrar a las cuentas</span>
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_forward</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Contenedor Adaptativo: Mobile-first fiel al diseño (390-440px) y Escritorio cómodo con Sidebar -->
+  <div id="app-shell" hidden class="min-h-screen lg:flex lg:max-w-6xl lg:mx-auto lg:gap-6 lg:px-6 lg:py-6">
+
+    <!-- SIDEBAR DE ESCRITORIO (Visible en lg+) -->
+    <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0">
+      <div
+        class="bg-light-surface-card border border-light-outline rounded-xl p-gutter-xl shadow-sm sticky top-6 flex flex-col gap-gutter-xl">
+        <!-- Brand -->
+        <div class="flex items-center gap-gutter-md">
+          <div class="w-11 h-11 rounded-lg bg-surface-dark text-brand-orange flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[24px] icon-filled"
+              aria-hidden="true">account_balance_wallet</span>
+          </div>
+          <div class="flex flex-col min-w-0">
+            <span id="sidebar-biz-name" class="font-headline text-title-md text-light-on-surface truncate">VíaPay
+              Control</span>
+            <span class="font-body text-body-sm text-light-on-surface-muted">Contabilidad de Remesas</span>
+          </div>
+        </div>
+
+        <!-- Tasas activas resumen rápido -->
+        <button type="button" data-nav="cierre"
+          class="bg-surface-dark text-on-surface-dark rounded-lg p-gutter-md text-left hover:opacity-95 transition-opacity flex flex-col gap-1">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-sm text-on-surface-dark-muted">Tasa Cliente vs Costo</span>
+            <span class="material-symbols-outlined text-brand-orange-soft text-[16px]">edit</span>
+          </div>
+          <span id="sidebar-rates-pill" class="font-mono text-mono-md text-brand-orange-soft tabular-nums">-- / --
+            VES</span>
+          <span id="sidebar-spread-pill" class="font-body text-body-sm text-on-surface-dark-muted tabular-nums">Spread:
+            0.00 VES/USD</span>
+        </button>
+
+        <!-- Menú Navegación Desktop -->
+        <nav aria-label="Navegación escritorio" class="flex flex-col gap-1.5">
+          <button type="button" data-nav="inicio"
+            class="desktop-nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-lg font-label text-label-lg transition-colors">
+            <span class="material-symbols-outlined text-[21px]">home</span>
+            <span>Resumen Contable</span>
+          </button>
+          <button type="button" data-nav="registrar"
+            class="desktop-nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-lg font-label text-label-lg transition-colors">
+            <span class="material-symbols-outlined text-[21px]">post_add</span>
+            <span>Registrar Asiento</span>
+          </button>
+          <button type="button" data-nav="cuentas"
+            class="desktop-nav-btn flex items-center justify-between px-3.5 py-2.5 rounded-lg font-label text-label-lg transition-colors">
+            <span class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-[21px]">account_balance</span>
+              <span>Cajas y Deudas</span>
+            </span>
+            <span id="sidebar-pending-badge" hidden
+              class="bg-brand-orange text-light-on-primary font-mono text-[11px] px-2 py-0.5 rounded-full tabular-nums">0</span>
+          </button>
+          <button type="button" data-nav="historial"
+            class="desktop-nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-lg font-label text-label-lg transition-colors">
+            <span class="material-symbols-outlined text-[21px]">menu_book</span>
+            <span>Libro Diario</span>
+          </button>
+          <button type="button" data-nav="clientes"
+            class="desktop-nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-lg font-label text-label-lg transition-colors">
+            <span class="material-symbols-outlined text-[21px]">group</span>
+            <span>Clientes y Destinos</span>
+          </button>
+          <div class="border-t border-light-outline my-1"></div>
+          <button type="button" data-nav="cierre"
+            class="desktop-nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-lg font-label text-label-lg transition-colors">
+            <span class="material-symbols-outlined text-[21px]">fact_check</span>
+            <span>Tasas y Arqueo</span>
+          </button>
+          <button type="button" data-action="logout"
+            class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg font-label text-label-lg text-error hover:bg-error-bg transition-colors">
+            <span class="material-symbols-outlined text-[21px]">logout</span>
+            <span>Cerrar sesión</span>
+          </button>
+        </nav>
+      </div>
+    </aside>
+
+    <!-- ÁREA PRINCIPAL DE LA APP -->
+    <div class="flex-1 max-w-[440px] lg:max-w-none mx-auto w-full bg-light-surface flex flex-col pb-28 lg:pb-8">
+
+      <!-- ===================================================================
+           VISTA 1: INICIO / RESUMEN CONTABLE (Inspirado en InicioDashboard)
+           =================================================================== -->
+      <div id="view-inicio" class="app-view animate-view flex flex-col gap-gutter-lg">
+
+        <!-- Top Greeting Header -->
+        <header class="px-page-margin lg:px-0 pt-5 lg:pt-0 pb-1 flex items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <div
+              class="w-11 h-11 rounded-full bg-surface-dark text-brand-orange-soft border border-light-outline flex items-center justify-center font-headline text-title-md shrink-0"
+              id="header-avatar-initials">
+              OP
+            </div>
+            <div class="flex flex-col">
+              <span id="header-biz-subtitle" class="font-body text-body-sm text-light-on-surface-muted">Libro Mayor ·
+                Control de Cuentas</span>
+              <h1 id="header-operator-name" class="font-headline text-headline-md text-light-on-surface">OPERADOR
+              </h1>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <!-- Botón Pendientes Por Cobrar/Pagar -->
+            <button type="button" data-nav="cuentas" data-cuentas-tab="pendientes" aria-label="Cuentas pendientes"
+              class="relative inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface-card border border-light-outline text-light-on-surface hover:border-brand-orange transition-colors">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">pending_actions</span>
+              <span id="header-pending-dot" hidden
+                class="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-brand-orange"></span>
+            </button>
+            <!-- Botón Tasas y Arqueo -->
+            <button type="button" data-nav="cierre" aria-label="Tasas y Cierre de Caja"
+              class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface-card border border-light-outline text-light-on-surface hover:border-brand-orange transition-colors">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">tune</span>
+            </button>
+            <!-- Botón Cerrar Sesión Rápido -->
+            <button type="button" data-action="logout" title="Cerrar sesión" aria-label="Cerrar sesión"
+              class="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface-card border border-light-outline text-error hover:bg-error-bg transition-colors">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">logout</span>
+            </button>
+          </div>
+        </header>
+
+        <main class="px-page-margin lg:px-0 flex flex-col gap-gutter-lg">
+
+          <!-- Grid superior en Desktop: Tarjeta Carbón + Resumen de Liquidez -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+
+            <!-- Charcoal Highlight Card: Ganancia y Volumen Contable -->
+            <article
+              class="lg:col-span-7 bg-surface-dark text-on-surface-dark rounded-lg p-gutter-xl shadow-sm flex flex-col justify-between gap-gutter-lg">
+              <header class="flex items-start justify-between gap-gutter-md">
+                <div class="flex flex-col gap-1">
+                  <div class="flex items-center gap-2">
+                    <span class="font-label text-label-sm text-on-surface-dark-muted">Ganancia neta estimada</span>
+                    <!-- Selector rápido de periodo -->
+                    <div class="inline-flex bg-light-on-surface rounded-full p-0.5 border border-white/10">
+                      <button type="button" data-period="today"
+                        class="period-chip px-2 py-0.5 rounded-full font-label text-[11px] bg-brand-orange text-light-on-primary">Hoy</button>
+                      <button type="button" data-period="month"
+                        class="period-chip px-2 py-0.5 rounded-full font-label text-[11px] text-on-surface-dark-muted">Mes</button>
+                      <button type="button" data-period="all"
+                        class="period-chip px-2 py-0.5 rounded-full font-label text-[11px] text-on-surface-dark-muted">Total</button>
+                    </div>
+                  </div>
+                  <p id="metric-profit-usd"
+                    class="font-display text-display-lg-mobile lg:text-display-lg text-on-surface-dark tabular-nums">
+                    $0.00 USD</p>
+                  <span id="metric-profit-sub"
+                    class="font-body text-body-sm text-on-surface-dark-muted tabular-nums">Equiv. +0.00 VES · 0
+                    remesas</span>
+                </div>
+                <div class="w-10 h-10 rounded-full bg-light-on-surface flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-brand-orange-soft text-[22px]"
+                    aria-hidden="true">analytics</span>
+                </div>
+              </header>
+
+              <!-- Mini métricas internas -->
+              <div class="grid grid-cols-2 gap-gutter-sm pt-2 border-t border-white/10">
+                <div class="flex flex-col">
+                  <span class="font-label text-label-sm text-on-surface-dark-muted">Volumen operado</span>
+                  <span id="metric-volume-usd"
+                    class="font-headline text-title-md text-on-surface-dark tabular-nums">$0.00 USD</span>
+                </div>
+                <div class="flex flex-col">
+                  <span class="font-label text-label-sm text-on-surface-dark-muted">Capital neto total</span>
+                  <span id="metric-patrimony-usd"
+                    class="font-headline text-title-md text-brand-orange-soft tabular-nums">$0.00 USD</span>
+                </div>
+              </div>
+
+              <footer class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+                <button type="button" data-nav="registrar"
+                  class="w-full inline-flex items-center justify-center gap-2 bg-brand-orange hover:bg-brand-orange-soft text-light-on-primary font-label text-label-lg px-4 py-3 rounded-lg transition-colors">
+                  <span>Registrar remesa</span>
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add_circle</span>
+                </button>
+                <button type="button" id="btn-quick-exchange"
+                  class="w-full inline-flex items-center justify-center gap-2 bg-light-on-surface hover:bg-black/40 border border-white/15 text-on-surface-dark font-label text-label-md px-4 py-3 rounded-lg transition-colors">
+                  <span class="material-symbols-outlined text-brand-orange-soft text-[19px]"
+                    aria-hidden="true">currency_exchange</span>
+                  <span>Fondear / Cambiar Bs</span>
+                </button>
+              </footer>
+            </article>
+
+            <!-- Tarjetas de Liquidez en Cajas y Deudas -->
+            <div class="lg:col-span-5 grid grid-cols-2 lg:grid-cols-1 gap-gutter-sm">
+              <!-- Liquidez USD / USDT -->
+              <button type="button" data-nav="cuentas"
+                class="bg-light-surface-card border border-light-outline hover:border-brand-orange rounded-lg p-gutter-md shadow-sm text-left flex flex-col justify-between gap-1 transition-colors">
+                <div class="flex items-center justify-between w-full">
+                  <span class="font-label text-label-sm text-light-on-surface-muted">Caja USD / USDT</span>
+                  <span class="material-symbols-outlined text-info text-[18px]">attach_money</span>
+                </div>
+                <p id="metric-liquidity-usd" class="font-headline text-headline-md text-light-on-surface tabular-nums">
+                  $0.00</p>
+                <span class="font-body text-body-sm text-light-on-surface-muted">Cajas y billeteras USD/USDT</span>
+              </button>
+
+              <!-- Liquidez VES -->
+              <button type="button" data-nav="cuentas"
+                class="bg-light-surface-card border border-light-outline hover:border-brand-orange rounded-lg p-gutter-md shadow-sm text-left flex flex-col justify-between gap-1 transition-colors">
+                <div class="flex items-center justify-between w-full">
+                  <span class="font-label text-label-sm text-light-on-surface-muted">Disponibilidad VES</span>
+                  <span class="material-symbols-outlined text-brand-orange-text text-[18px]">account_balance</span>
+                </div>
+                <p id="metric-liquidity-ves" class="font-headline text-headline-md text-light-on-surface tabular-nums">
+                  0.00 Bs</p>
+                <span id="metric-liquidity-ves-eq"
+                  class="font-body text-body-sm text-light-on-surface-muted tabular-nums">≈ $0.00 USD a costo</span>
+              </button>
+
+              <!-- Cuentas por Cobrar / por Pagar -->
+              <button type="button" data-nav="cuentas" data-cuentas-tab="pendientes"
+                class="col-span-2 lg:col-span-1 bg-light-surface-card border border-light-outline hover:border-brand-orange rounded-lg p-gutter-md shadow-sm text-left flex items-center justify-between gap-gutter-sm transition-colors">
+                <div class="flex flex-col gap-0.5">
+                  <span class="font-label text-label-sm text-warning">Por cobrar a clientes</span>
+                  <span id="metric-receivable" class="font-title text-title-md text-light-on-surface tabular-nums">$0.00
+                    USD</span>
+                </div>
+                <div class="h-8 w-px bg-light-outline"></div>
+                <div class="flex flex-col gap-0.5 text-right">
+                  <span class="font-label text-label-sm text-info">Por pagar en destino</span>
+                  <span id="metric-payable" class="font-title text-title-md text-light-on-surface tabular-nums">0.00
+                    VES</span>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Monitor Dólar Venezuela en Vivo (DolarApi.com) -->
+          <section aria-label="Cotización Dólar Venezuela en vivo"
+            class="bg-light-surface-card border border-light-outline rounded-lg p-gutter-md shadow-sm flex flex-col gap-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span id="dolarapi-status-dot" class="w-2 h-2 rounded-full bg-warning shrink-0"></span>
+                <span class="font-label text-label-md text-light-on-surface truncate">Dólar del día (Venezuela)</span>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span id="dolarapi-updated-label"
+                  class="font-body text-[11px] text-light-on-surface-muted tabular-nums">Sincronizando...</span>
+                <button type="button" data-action="sync-rates" title="Actualizar tasas ahora"
+                  aria-label="Actualizar tasas DolarApi"
+                  class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-light-surface hover:bg-brand-orange-tint text-brand-orange-text border border-light-outline transition-colors">
+                  <span id="icon-refresh-dolarapi" class="material-symbols-outlined text-[16px]">sync</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-gutter-sm">
+              <div class="bg-light-surface rounded-md px-3 py-2 flex flex-col">
+                <span class="font-label text-[11px] text-light-on-surface-muted">BCV Oficial</span>
+                <span id="dolarapi-bcv-val"
+                  class="font-mono text-mono-md font-semibold text-light-on-surface tabular-nums">-- Bs</span>
+              </div>
+              <div class="bg-light-surface rounded-md px-3 py-2 flex flex-col">
+                <span class="font-label text-[11px] text-light-on-surface-muted">Paralelo</span>
+                <span id="dolarapi-par-val"
+                  class="font-mono text-mono-md font-semibold text-brand-orange-text tabular-nums">-- Bs</span>
+              </div>
+              <div class="bg-light-surface rounded-md px-3 py-2 flex flex-col">
+                <span class="font-label text-[11px] text-light-on-surface-muted">Brecha</span>
+                <span id="dolarapi-gap-val"
+                  class="font-mono text-mono-md text-light-on-surface-muted tabular-nums">--</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Circular Quick Actions -->
+          <section aria-label="Accesos rápidos contables" class="grid grid-cols-4 gap-gutter-sm">
+            <button type="button" data-nav="registrar" class="flex flex-col items-center gap-1.5 group">
+              <div
+                class="w-12 h-12 rounded-full bg-brand-orange-tint text-brand-orange-text flex items-center justify-center group-hover:bg-brand-orange group-hover:text-light-on-primary transition-colors">
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">post_add</span>
+              </div>
+              <span class="font-label text-label-sm text-light-on-surface text-center">Asentar</span>
+            </button>
+            <button type="button" data-nav="cuentas" class="flex flex-col items-center gap-1.5 group">
+              <div
+                class="w-12 h-12 rounded-full bg-light-surface-card border border-light-outline text-light-on-surface flex items-center justify-center group-hover:border-brand-orange transition-colors">
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">account_balance_wallet</span>
+              </div>
+              <span class="font-label text-label-sm text-light-on-surface text-center">Cuentas</span>
+            </button>
+            <button type="button" id="btn-quick-expense" class="flex flex-col items-center gap-1.5 group">
+              <div
+                class="w-12 h-12 rounded-full bg-light-surface-card border border-light-outline text-light-on-surface flex items-center justify-center group-hover:border-brand-orange transition-colors">
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">swap_vert</span>
+              </div>
+              <span class="font-label text-label-sm text-light-on-surface text-center">Ajuste/Gasto</span>
+            </button>
+            <button type="button" data-nav="cierre" class="flex flex-col items-center gap-1.5 group">
+              <div
+                class="w-12 h-12 rounded-full bg-light-surface-card border border-light-outline text-light-on-surface flex items-center justify-center group-hover:border-brand-orange transition-colors">
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">fact_check</span>
+              </div>
+              <span class="font-label text-label-sm text-light-on-surface text-center">Arqueo</span>
+            </button>
+          </section>
+
+          <!-- Grid inferior en Desktop: Simulador de Margen + Últimos Asientos -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+            <!-- Calculadora de Cotización y Ganancia (Adaptada para Operador) -->
+            <section aria-labelledby="calc-heading"
+              class="lg:col-span-5 bg-light-surface-card border border-light-outline rounded-lg p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+              <header class="flex items-center justify-between gap-gutter-sm">
+                <h2 id="calc-heading" class="font-title text-title-md text-light-on-surface">Simulador de margen</h2>
+                <button type="button" data-nav="cierre" id="calc-rate-badge"
+                  class="font-mono text-mono-md text-brand-orange-text bg-brand-orange-tint px-2.5 py-1 rounded-full tabular-nums hover:opacity-80">
+                  Venta -- · Costo --
+                </button>
+              </header>
+
+              <div class="flex flex-col gap-gutter-sm">
+                <!-- Monto Cliente USD -->
+                <div
+                  class="bg-light-surface border border-light-outline rounded-md p-gutter-md flex items-center justify-between gap-gutter-sm">
+                  <div class="flex flex-col gap-0.5 flex-1 min-w-0">
+                    <label for="calc-send" class="font-label text-label-sm text-light-on-surface-muted">Cliente
+                      entrega</label>
+                    <input id="calc-send" type="number" value="" placeholder="0.00" step="10" min="0"
+                      class="w-full bg-transparent border-0 p-0 font-headline text-headline-md text-light-on-surface tabular-nums focus:ring-0">
+                  </div>
+                  <div
+                    class="flex items-center gap-2 bg-light-surface-card border border-light-outline rounded-full px-3 py-1.5 shrink-0">
+                    <span class="w-2.5 h-2.5 rounded-full bg-info"></span>
+                    <span class="font-label text-label-md text-light-on-surface">USD</span>
+                  </div>
+                </div>
+
+                <!-- Tasas editables al vuelo para cotizar -->
+                <div class="grid grid-cols-2 gap-gutter-sm">
+                  <div class="bg-light-surface border border-light-outline rounded-md px-3 py-2 flex flex-col">
+                    <label for="calc-sell-rate" class="font-label text-[11px] text-light-on-surface-muted">Tasa al
+                      cliente (VES)</label>
+                    <input id="calc-sell-rate" type="number" step="0.1" value="0.00"
+                      class="w-full bg-transparent border-0 p-0 font-mono text-mono-md text-light-on-surface tabular-nums focus:ring-0">
+                  </div>
+                  <div class="bg-light-surface border border-light-outline rounded-md px-3 py-2 flex flex-col">
+                    <label for="calc-cost-rate" class="font-label text-[11px] text-light-on-surface-muted">Costo
+                      reposición (VES)</label>
+                    <input id="calc-cost-rate" type="number" step="0.1" value="0.00"
+                      class="w-full bg-transparent border-0 p-0 font-mono text-mono-md text-light-on-surface tabular-nums focus:ring-0">
+                  </div>
+                </div>
+
+                <!-- Monto a pagar VES -->
+                <div
+                  class="bg-light-surface border border-light-outline rounded-md p-gutter-md flex items-center justify-between gap-gutter-sm">
+                  <div class="flex flex-col gap-0.5 flex-1 min-w-0">
+                    <span class="font-label text-label-sm text-light-on-surface-muted">Debes transferir en
+                      destino</span>
+                    <p id="calc-receive" class="font-headline text-headline-md text-light-on-surface tabular-nums">
+                      0.00</p>
+                  </div>
+                  <div
+                    class="flex items-center gap-2 bg-light-surface-card border border-light-outline rounded-full px-3 py-1.5 shrink-0">
+                    <span class="w-2.5 h-2.5 rounded-full bg-brand-orange"></span>
+                    <span class="font-label text-label-md text-light-on-surface">VES</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Ganancia Calculada -->
+              <div class="flex items-center justify-between pt-2 border-t border-light-outline">
+                <div class="flex flex-col">
+                  <span class="font-body text-body-sm text-light-on-surface-muted">Tu ganancia neta:</span>
+                  <strong id="calc-profit-result" class="font-headline text-title-md text-success tabular-nums">$0.00
+                    USD (0.00 Bs)</strong>
+                </div>
+                <button type="button" id="btn-calc-to-form"
+                  class="bg-brand-orange-tint hover:bg-brand-orange text-brand-orange-text hover:text-light-on-primary font-label text-label-md px-3.5 py-2 rounded-lg transition-colors">
+                  Asentar esto →
+                </button>
+              </div>
+            </section>
+
+            <!-- Últimos Asientos Contables -->
+            <section aria-labelledby="recent-heading" class="lg:col-span-7 flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between">
+                <h2 id="recent-heading" class="font-title text-title-md text-light-on-surface">Últimos asientos en libro
+                </h2>
+                <button type="button" data-nav="historial"
+                  class="font-label text-label-md text-brand-orange-text hover:underline">Ver libro diario</button>
+              </div>
+
+              <div id="dashboard-recent-list" class="flex flex-col gap-gutter-sm">
+                <!-- Renderizado dinámico por JS -->
+              </div>
+            </section>
+          </div>
+        </main>
+      </div>
+
+      <!-- ===================================================================
+           VISTA 2: REGISTRAR ASIENTO CONTABLE (Inspirado en FlujoEnvio 4 pasos)
+           =================================================================== -->
+      <div id="view-registrar" class="app-view animate-view flex flex-col gap-gutter-lg" hidden>
+        <!-- Contextual Header -->
+        <header
+          class="bg-light-surface-card border-b lg:border lg:rounded-xl border-light-outline px-page-margin pt-4 pb-3 flex flex-col gap-gutter-md sticky top-0 z-30">
+          <div class="flex items-center justify-between">
+            <button type="button" data-nav="inicio" aria-label="Volver al resumen"
+              class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-card border border-light-outline text-light-on-surface hover:bg-light-surface transition-colors">
+              <span class="material-symbols-outlined text-[20px]">arrow_back</span>
+            </button>
+            <h1 class="font-headline text-title-md text-light-on-surface">Nuevo asiento de remesa</h1>
+            <span id="reg-step-counter" class="font-label text-label-md text-brand-orange-text tabular-nums">Paso 1 de
+              4</span>
+          </div>
+
+          <!-- 4-Step Orange Progress Indicator -->
+          <div class="grid grid-cols-4 gap-1.5" role="tablist" aria-label="Pasos del registro contable">
+            <button type="button" data-reg-step="1"
+              class="reg-step-bar h-1.5 rounded-full bg-brand-orange transition-colors"
+              aria-label="Paso 1: Monto y tasas"></button>
+            <button type="button" data-reg-step="2"
+              class="reg-step-bar h-1.5 rounded-full bg-light-outline transition-colors"
+              aria-label="Paso 2: Cliente y destino"></button>
+            <button type="button" data-reg-step="3"
+              class="reg-step-bar h-1.5 rounded-full bg-light-outline transition-colors"
+              aria-label="Paso 3: Cuentas y estado"></button>
+            <button type="button" data-reg-step="4"
+              class="reg-step-bar h-1.5 rounded-full bg-light-outline transition-colors"
+              aria-label="Paso 4: Referencias y cierre"></button>
+          </div>
+        </header>
+
+        <form id="form-remittance"
+          class="px-page-margin lg:px-0 flex flex-col gap-gutter-lg max-w-2xl lg:mx-auto w-full">
+
+          <!-- PASO 1: Dirección, Montos, Tasas y Ganancia -->
+          <section id="reg-panel-1" class="reg-panel flex flex-col gap-gutter-md">
+            <div
+              class="bg-brand-orange-tint border border-brand-orange-soft rounded-md px-gutter-md py-2.5 flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-brand-orange-text text-[18px]">calculate</span>
+                <span class="font-label text-label-md text-brand-orange-text">Cálculo contable en vivo</span>
+              </div>
+              <span id="reg-live-margin-badge"
+                class="font-mono text-mono-md text-brand-orange-text tabular-nums">Margen: 0%</span>
+            </div>
+
+            <article
+              class="bg-light-surface-card border border-light-outline rounded-lg p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="font-headline text-headline-md text-light-on-surface">Montos y tasas aplicadas</h2>
+                <!-- Selector Dirección -->
+                <select id="reg-direction"
+                  class="bg-light-surface border border-light-outline rounded-full px-3 py-1 font-label text-label-sm text-light-on-surface focus:border-brand-orange focus:ring-brand-orange">
+                  <option value="USD_TO_VES">USD/USDT → VES</option>
+                  <option value="VES_TO_USD">VES → USD/USDT</option>
+                </select>
+              </div>
+
+              <div class="flex flex-col gap-gutter-sm">
+                <div
+                  class="bg-light-surface border border-light-outline rounded-md p-gutter-md flex items-center justify-between gap-gutter-sm">
+                  <div class="flex flex-col gap-0.5 flex-1 min-w-0">
+                    <label for="reg-amount-in" id="reg-label-in"
+                      class="font-label text-label-sm text-light-on-surface-muted">Monto recibido del cliente</label>
+                    <input id="reg-amount-in" type="number" step="0.01" min="0.01" value="" placeholder="0.00" required
+                      class="w-full bg-transparent border-0 p-0 font-display text-display-lg-mobile text-light-on-surface tabular-nums focus:ring-0">
+                  </div>
+                  <span id="reg-unit-in"
+                    class="font-label text-label-lg text-light-on-surface bg-light-surface-card border border-light-outline px-3 py-1.5 rounded-full">USD</span>
+                </div>
+
+                <div class="grid grid-cols-3 gap-gutter-sm">
+                  <label class="bg-light-surface border border-light-outline rounded-md p-2.5 flex flex-col gap-0.5">
+                    <span class="font-label text-[11px] text-light-on-surface-muted">Tasa Cliente</span>
+                    <input id="reg-sell-rate" type="number" step="0.01" min="0.01" required
+                      class="w-full bg-transparent border-0 p-0 font-mono text-mono-md text-light-on-surface tabular-nums focus:ring-0">
+                  </label>
+                  <label class="bg-light-surface border border-light-outline rounded-md p-2.5 flex flex-col gap-0.5">
+                    <span class="font-label text-[11px] text-light-on-surface-muted">Tasa Costo</span>
+                    <input id="reg-cost-rate" type="number" step="0.01" min="0.01" required
+                      class="w-full bg-transparent border-0 p-0 font-mono text-mono-md text-light-on-surface tabular-nums focus:ring-0">
+                  </label>
+                  <label class="bg-light-surface border border-light-outline rounded-md p-2.5 flex flex-col gap-0.5">
+                    <span class="font-label text-[11px] text-light-on-surface-muted">Comisión ($)</span>
+                    <input id="reg-fee-usd" type="number" step="0.01" min="0" value="0.00"
+                      class="w-full bg-transparent border-0 p-0 font-mono text-mono-md text-light-on-surface tabular-nums focus:ring-0">
+                  </label>
+                </div>
+
+                <div
+                  class="bg-light-surface border border-light-outline rounded-md p-gutter-md flex items-center justify-between gap-gutter-sm">
+                  <div class="flex flex-col gap-0.5 flex-1 min-w-0">
+                    <span id="reg-label-out" class="font-label text-label-sm text-light-on-surface-muted">Monto a
+                      entregar en destino</span>
+                    <p id="reg-amount-out"
+                      class="font-display text-display-lg-mobile text-light-on-surface tabular-nums">0.00</p>
+                  </div>
+                  <span id="reg-unit-out"
+                    class="font-label text-label-lg text-light-on-surface bg-light-surface-card border border-light-outline px-3 py-1.5 rounded-full">VES</span>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-1.5 pt-2 border-t border-light-outline">
+                <div class="flex items-center justify-between">
+                  <span class="font-body text-body-md text-light-on-surface-muted">Total que debe pagar el
+                    cliente</span>
+                  <span id="reg-total-client" class="font-title text-title-md text-light-on-surface tabular-nums">$0.00
+                    USD</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="font-title text-title-md text-light-on-surface">Ganancia contable estimada</span>
+                  <span id="reg-profit-preview" class="font-title text-title-md text-success tabular-nums">$0.00 USD
+                    (0.00 Bs)</span>
+                </div>
+              </div>
+            </article>
+          </section>
+
+          <!-- PASO 2: Cliente y Datos de Destino -->
+          <section id="reg-panel-2" class="reg-panel flex flex-col gap-gutter-md" hidden>
+            <div class="flex items-center justify-between">
+              <h2 class="font-headline text-headline-md text-light-on-surface">Cliente y datos de entrega</h2>
+              <button type="button" id="btn-reg-new-client"
+                class="font-label text-label-md text-brand-orange-text hover:underline">+ Nuevo cliente</button>
+            </div>
+
+            <div class="relative flex items-center">
+              <span
+                class="material-symbols-outlined text-light-on-surface-muted text-[20px] absolute left-3.5 pointer-events-none">search</span>
+              <input id="reg-client-search" type="search" placeholder="Filtrar cliente guardado o escribir abajo..."
+                class="w-full bg-light-surface-card border border-light-outline rounded-md pl-10 pr-3.5 py-2.5 font-body text-body-md text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
+            </div>
+
+            <!-- Lista seleccionable de clientes frecuentes -->
+            <div id="reg-clients-list" class="flex flex-col gap-gutter-sm max-h-60 overflow-y-auto pr-0.5">
+              <!-- Renderizado por JS -->
+            </div>
+
+            <!-- Campos editables por si es un cliente ocasional o cambia de cuenta destino -->
+            <article
+              class="bg-light-surface-card border border-light-outline rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+              <span class="font-label text-label-sm text-light-on-surface-muted">Datos para este asiento (puedes
+                editarlos libremente)</span>
+              <label class="flex flex-col gap-1">
+                <span class="font-label text-label-md text-light-on-surface">Nombre del cliente (quien envía)</span>
+                <input id="reg-client-name" type="text" required placeholder="Ej. María Rodríguez"
+                  class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-body text-body-md text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="font-label text-label-md text-light-on-surface">Destinatario y cuenta donde se paga</span>
+                <input id="reg-recipient-info" type="text" required
+                  placeholder="Ej. Carmen Rodríguez · Banesco Pago Móvil 0414-521-8821"
+                  class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-body text-body-md text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
+              </label>
+            </article>
+          </section>
+
+          <!-- PASO 3: Cuentas Afectadas y Estado (Cobrado / Fiado / Pagado / Por Pagar) -->
+          <section id="reg-panel-3" class="reg-panel flex flex-col gap-gutter-md" hidden>
+            <div class="flex items-center justify-between">
+              <h2 class="font-headline text-headline-md text-light-on-surface">Cuentas de entrada y salida</h2>
+              <button type="button" data-open-new-acc="USD"
+                class="font-label text-label-md text-brand-orange-text hover:underline">+ Nueva cuenta</button>
+            </div>
+
+            <!-- Cuenta de Entrada -->
+            <article
+              class="bg-light-surface-card border border-light-outline rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="material-symbols-outlined text-success text-[22px]">south_west</span>
+                  <h3 class="font-title text-title-md text-light-on-surface">1. Cuenta donde entra el dinero</h3>
+                </div>
+              </div>
+
+              <select id="reg-account-in"
+                class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-body text-body-md text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
+                <!-- Opciones JS -->
+              </select>
+
+              <label
+                class="flex items-center justify-between bg-light-surface rounded-md p-gutter-md cursor-pointer border border-light-outline">
+                <div class="flex flex-col">
+                  <span class="font-title text-body-md font-semibold text-light-on-surface">¿Ya recibiste este
+                    cobro?</span>
+                  <span class="font-body text-body-sm text-light-on-surface-muted">Desmarca si es a crédito (quedará en
+                    Cuentas por Cobrar)</span>
+                </div>
+                <input id="reg-collected" type="checkbox" checked
+                  class="rounded text-brand-orange focus:ring-brand-orange h-5 w-5">
+              </label>
+            </article>
+
+            <!-- Cuenta de Salida -->
+            <article
+              class="bg-light-surface-card border border-light-outline rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="material-symbols-outlined text-brand-orange-text text-[22px]">north_east</span>
+                  <h3 class="font-title text-title-md text-light-on-surface">2. Cuenta de donde sale el pago</h3>
+                </div>
+              </div>
+
+              <select id="reg-account-out"
+                class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-body text-body-md text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
+                <!-- Opciones JS -->
+              </select>
+              <p id="reg-balance-warning" hidden
+                class="font-body text-body-sm text-warning bg-warning-bg px-3 py-2 rounded-md">
+                Atención: El monto supera el saldo actual registrado en esta cuenta (quedará en negativo o puedes
+                dejarlo "Por pagar").
+              </p>
+
+              <label
+                class="flex items-center justify-between bg-light-surface rounded-md p-gutter-md cursor-pointer border border-light-outline">
+                <div class="flex flex-col">
+                  <span class="font-title text-body-md font-semibold text-light-on-surface">¿Ya enviaste el pago al
+                    destinatario?</span>
+                  <span class="font-body text-body-sm text-light-on-surface-muted">Desmarca si falta dispersar (quedará
+                    en Cuentas por Pagar)</span>
+                </div>
+                <input id="reg-paid-out" type="checkbox" checked
+                  class="rounded text-brand-orange focus:ring-brand-orange h-5 w-5">
+              </label>
+            </article>
+          </section>
+
+          <!-- PASO 4: Referencias Bancarias, Notas y Confirmación de Asiento -->
+          <section id="reg-panel-4" class="reg-panel flex flex-col gap-gutter-md" hidden>
+            <h2 class="font-headline text-headline-md text-light-on-surface">Referencias y asiento final</h2>
+
+            <!-- Resumen Ejecutivo Oscuro -->
+            <article class="bg-surface-dark text-on-surface-dark rounded-lg p-gutter-lg flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <span id="reg-summary-client" class="font-label text-label-sm text-on-surface-dark-muted">Cliente:
+                  —</span>
+                <span id="reg-summary-status-badge"
+                  class="bg-success-bg text-success font-label text-label-sm px-2.5 py-0.5 rounded-full">Cuadrado</span>
+              </div>
+              <p id="reg-summary-amounts" class="font-display text-headline-lg text-on-surface-dark tabular-nums">
+                $0.00 USD → 0.00 VES</p>
+              <span id="reg-summary-accounts" class="font-body text-body-sm text-brand-orange-soft">Selecciona tus
+                cuentas de entrada y salida</span>
+            </article>
+
+            <article
+              class="bg-light-surface-card border border-light-outline rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                <label class="flex flex-col gap-1">
+                  <span class="font-label text-label-md text-light-on-surface">Referencia cobro (Zelle/Binance)</span>
+                  <input id="reg-ref-in" type="text" placeholder="Ej. ZELLE-884120"
+                    class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-mono text-mono-md text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
+                </label>
+                <label class="flex flex-col gap-1">
+                  <span class="font-label text-label-md text-light-on-surface">Referencia pago (Pago Móvil/Banco)</span>
+                  <input id="reg-ref-out" type="text" placeholder="Ej. PM-0092184"
+                    class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-mono text-mono-md text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
+                </label>
+              </div>
+
+              <label class="flex flex-col gap-1">
+                <span class="font-label text-label-md text-light-on-surface">Nota contable interna (opcional)</span>
+                <textarea id="reg-notes" rows="2"
+                  placeholder="Observaciones sobre la operación, comisión acordada o respaldo..."
+                  class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2 font-body text-body-md text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange"></textarea>
+              </label>
+            </article>
+          </section>
+
+          <!-- Botonera del Flujo de Registro -->
+          <div class="flex items-center gap-gutter-sm pt-1">
+            <button id="btn-reg-prev" type="button" hidden
+              class="inline-flex items-center justify-center bg-light-surface-card border border-light-outline text-light-on-surface font-label text-label-lg px-5 py-3.5 rounded-lg hover:bg-light-surface">
+              Atrás
+            </button>
+            <button id="btn-reg-next" type="button"
+              class="flex-1 inline-flex items-center justify-center gap-2 bg-brand-orange hover:bg-brand-orange-soft text-light-on-primary font-label text-label-lg px-6 py-3.5 rounded-lg shadow-sm transition-colors">
+              <span id="btn-reg-next-label">Continuar al cliente</span>
+              <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+            </button>
+            <button id="btn-reg-submit" type="submit" hidden
+              class="flex-1 inline-flex items-center justify-center gap-2 bg-brand-orange hover:bg-brand-orange-soft text-light-on-primary font-label text-label-lg px-6 py-3.5 rounded-lg shadow-sm transition-colors">
+              <span>Guardar asiento en libro</span>
+              <span class="material-symbols-outlined text-[20px]">check_circle</span>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- ===================================================================
+           VISTA 3: CAJAS, BANCOS Y CUENTAS POR COBRAR / PAGAR
+           =================================================================== -->
+      <div id="view-cuentas" class="app-view animate-view flex flex-col gap-gutter-lg" hidden>
+        <header class="px-page-margin lg:px-0 pt-5 lg:pt-0 flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-2">
+            <h1 class="font-headline text-headline-lg text-light-on-surface">Cajas y Deudas</h1>
+            <div class="flex items-center gap-2">
+              <button type="button" id="btn-open-exchange-modal"
+                class="inline-flex items-center gap-1.5 bg-surface-dark text-on-surface-dark font-label text-label-md px-3 py-2 rounded-lg">
+                <span class="material-symbols-outlined text-brand-orange-soft text-[17px]">currency_exchange</span>
+                <span>Fondear</span>
+              </button>
+              <button type="button" id="btn-open-account-modal"
+                class="inline-flex items-center gap-1 bg-brand-orange hover:bg-brand-orange-soft text-light-on-primary font-label text-label-md px-3 py-2 rounded-lg">
+                <span class="material-symbols-outlined text-[17px]">add</span>
+                <span>Cuenta</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Sub-tabs: Saldos en Cajas vs Por Cobrar / Por Pagar -->
+          <div class="grid grid-cols-2 gap-2 bg-light-surface-card border border-light-outline p-1 rounded-lg">
+            <button type="button" data-subtab="saldos"
+              class="cuentas-subtab-btn py-2 rounded-md font-label text-label-md bg-surface-dark text-on-surface-dark transition-colors">
+              Saldos en Bancos / Cajas
+            </button>
+            <button type="button" data-subtab="pendientes"
+              class="cuentas-subtab-btn py-2 rounded-md font-label text-label-md text-light-on-surface-muted hover:text-light-on-surface transition-colors flex items-center justify-center gap-1.5">
+              <span>Por Cobrar / Pagar</span>
+              <span id="cuentas-pending-count"
+                class="bg-brand-orange-tint text-brand-orange-text px-2 py-0.5 rounded-full text-[11px] tabular-nums">0</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Sub-panel 1: Saldos por Moneda -->
+        <section id="cuentas-panel-saldos" class="px-page-margin lg:px-0 flex flex-col gap-gutter-lg">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
+            <!-- Columna USD / USDT -->
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <h2 class="font-label text-label-md text-light-on-surface-muted">Cuentas en USD y USDT</h2>
+                <span id="accounts-total-usd"
+                  class="font-mono text-mono-md text-light-on-surface font-semibold tabular-nums">$0.00</span>
+              </div>
+              <div id="accounts-list-usd" class="flex flex-col gap-gutter-sm"></div>
+            </div>
+
+            <!-- Columna VES -->
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <h2 class="font-label text-label-md text-light-on-surface-muted">Cuentas en Bolívares (VES)</h2>
+                <span id="accounts-total-ves"
+                  class="font-mono text-mono-md text-brand-orange-text font-semibold tabular-nums">0.00 VES</span>
+              </div>
+              <div id="accounts-list-ves" class="flex flex-col gap-gutter-sm"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Sub-panel 2: Cuentas por Cobrar y por Pagar -->
+        <section id="cuentas-panel-pendientes" class="px-page-margin lg:px-0 flex flex-col gap-gutter-lg" hidden>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
+            <!-- Por Cobrar -->
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <h2 class="font-title text-title-md text-light-on-surface flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-warning"></span>
+                  Cuentas por Cobrar (Clientes deben)
+                </h2>
+              </div>
+              <div id="list-receivables" class="flex flex-col gap-gutter-sm"></div>
+            </div>
+
+            <!-- Por Pagar -->
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <h2 class="font-title text-title-md text-light-on-surface flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-info"></span>
+                  Cuentas por Pagar (Falta dispersar)
+                </h2>
+              </div>
+              <div id="list-payables" class="flex flex-col gap-gutter-sm"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ===================================================================
+           VISTA 4: LIBRO DIARIO / HISTORIAL CONTABLE (HistorialTransacciones)
+           =================================================================== -->
+      <div id="view-historial" class="app-view animate-view flex flex-col gap-gutter-lg" hidden>
+        <header class="px-page-margin lg:px-0 pt-5 lg:pt-0 flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-2">
+            <h1 class="font-headline text-headline-lg text-light-on-surface">Libro Diario</h1>
+            <button type="button" id="btn-export-csv"
+              class="inline-flex items-center gap-1.5 bg-light-surface-card hover:bg-light-surface border border-light-outline text-light-on-surface font-label text-label-md px-3.5 py-2 rounded-lg transition-colors">
+              <span class="material-symbols-outlined text-[18px]">download</span>
+              <span>Exportar CSV</span>
+            </button>
+          </div>
+
+          <!-- Search Bar -->
+          <div class="relative flex items-center">
+            <span
+              class="material-symbols-outlined text-light-on-surface-muted text-[20px] absolute left-3.5 pointer-events-none">search</span>
+            <input id="history-search" type="search"
+              placeholder="Buscar por cliente, referencia, banco o ID (#RM-84921)..."
+              class="w-full bg-light-surface-card border border-light-outline rounded-md pl-10 pr-3.5 py-2.5 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-muted focus:border-brand-orange focus:ring-1 focus:ring-brand-orange focus:outline-none">
+          </div>
+
+          <!-- Filter Chips -->
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" role="group"
+            aria-label="Filtrar asientos contables">
+            <button type="button" data-tx-filter="todos"
+              class="tx-filter-chip bg-surface-dark text-on-surface-dark font-label text-label-md px-3.5 py-1.5 rounded-full shrink-0">Todos</button>
+            <button type="button" data-tx-filter="cuadrado"
+              class="tx-filter-chip bg-light-surface-card border border-light-outline text-light-on-surface font-label text-label-md px-3.5 py-1.5 rounded-full shrink-0">Cuadrados</button>
+            <button type="button" data-tx-filter="por_cobrar"
+              class="tx-filter-chip bg-light-surface-card border border-light-outline text-light-on-surface font-label text-label-md px-3.5 py-1.5 rounded-full shrink-0">Por
+              cobrar</button>
+            <button type="button" data-tx-filter="por_pagar"
+              class="tx-filter-chip bg-light-surface-card border border-light-outline text-light-on-surface font-label text-label-md px-3.5 py-1.5 rounded-full shrink-0">Por
+              pagar</button>
+            <button type="button" data-tx-filter="fondeo"
+              class="tx-filter-chip bg-light-surface-card border border-light-outline text-light-on-surface font-label text-label-md px-3.5 py-1.5 rounded-full shrink-0">Fondeos
+              P2P</button>
+            <button type="button" data-tx-filter="ajuste"
+              class="tx-filter-chip bg-light-surface-card border border-light-outline text-light-on-surface font-label text-label-md px-3.5 py-1.5 rounded-full shrink-0">Ajustes/Gastos</button>
+          </div>
+
+          <!-- Resumen de la vista filtrada -->
+          <div id="history-filter-summary"
+            class="bg-light-surface-card border border-light-outline rounded-lg px-gutter-md py-2.5 flex items-center justify-between text-body-sm">
+            <span class="text-light-on-surface-muted">Mostrando <strong id="hist-count"
+                class="text-light-on-surface">0</strong> asientos</span>
+            <span class="text-light-on-surface-muted">Ganancia filtro: <strong id="hist-profit"
+                class="text-success tabular-nums">+$0.00 USD</strong></span>
+          </div>
+        </header>
+
+        <main id="history-grouped-list" class="px-page-margin lg:px-0 flex flex-col gap-gutter-lg">
+          <!-- Renderizado agrupado por fecha en JS -->
+        </main>
+      </div>
+
+      <!-- ===================================================================
+           VISTA 5: CLIENTES Y DESTINATARIOS FRECUENTES (Beneficiarios)
+           =================================================================== -->
+      <div id="view-clientes" class="app-view animate-view flex flex-col gap-gutter-lg" hidden>
+        <header class="px-page-margin lg:px-0 pt-5 lg:pt-0 flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between">
+            <div class="flex flex-col">
+              <h1 class="font-headline text-headline-lg text-light-on-surface">Clientes y Destinos</h1>
+              <span id="clients-count-label" class="font-body text-body-sm text-light-on-surface-muted">0 clientes
+                en directorio</span>
+            </div>
+            <button type="button" id="btn-open-client-modal"
+              class="inline-flex items-center gap-1.5 bg-brand-orange hover:bg-brand-orange-soft text-light-on-primary font-label text-label-md px-3.5 py-2.5 rounded-lg shadow-sm transition-colors">
+              <span class="material-symbols-outlined text-[18px]">person_add</span>
+              <span>Agregar cliente</span>
+            </button>
+          </div>
+
+          <div class="relative flex items-center">
+            <span
+              class="material-symbols-outlined text-light-on-surface-muted text-[20px] absolute left-3.5 pointer-events-none">search</span>
+            <input id="clients-search" type="search" placeholder="Buscar por cliente, destinatario, banco o cédula..."
+              class="w-full bg-light-surface-card border border-light-outline rounded-md pl-10 pr-3.5 py-2.5 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-muted focus:border-brand-orange focus:ring-1 focus:ring-brand-orange focus:outline-none">
+          </div>
+        </header>
+
+        <main id="clients-directory-list" class="px-page-margin lg:px-0 grid grid-cols-1 lg:grid-cols-2 gap-gutter-sm">
+          <!-- Renderizado en JS -->
+        </main>
+      </div>
+
+      <!-- ===================================================================
+           VISTA 6: DETALLE DE ASIENTO Y RECIBO CLIENTE (SeguimientoComprobante)
+           =================================================================== -->
+      <div id="view-detalle" class="app-view animate-view flex flex-col gap-gutter-lg" hidden>
+        <header
+          class="bg-light-surface-card border-b lg:border lg:rounded-xl border-light-outline px-page-margin py-3.5 flex items-center justify-between sticky top-0 z-30">
+          <button type="button" id="btn-detail-back" aria-label="Volver"
+            class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-card border border-light-outline text-light-on-surface hover:bg-light-surface transition-colors">
+            <span class="material-symbols-outlined text-[20px]">arrow_back</span>
+          </button>
+          <h1 class="font-headline text-title-md text-light-on-surface">Detalle de asiento contable</h1>
+          <span id="detail-tx-id" class="font-mono text-mono-md text-light-on-surface-muted">#RM-00000</span>
+        </header>
+
+        <main id="detail-content"
+          class="px-page-margin lg:px-0 flex flex-col gap-gutter-lg max-w-3xl lg:mx-auto w-full">
+          <!-- Renderizado dinámico del asiento seleccionado + recibo limpio -->
+        </main>
+      </div>
+
+      <!-- ===================================================================
+           VISTA 7: TASAS, ARQUEO DE CAJA (3 PASOS) Y RESPALDO (Perfil + KYC)
+           =================================================================== -->
+      <div id="view-cierre" class="app-view animate-view flex flex-col gap-gutter-lg" hidden>
+        <header class="px-page-margin lg:px-0 pt-5 lg:pt-0 flex items-center justify-between">
+          <div>
+            <h1 class="font-headline text-headline-lg text-light-on-surface">Tasas, Arqueo y Datos</h1>
+            <p class="font-body text-body-sm text-light-on-surface-muted">Configura tu margen del día y cuadra los
+              saldos reales de tus bancos.</p>
+          </div>
+        </header>
+
+        <main class="px-page-margin lg:px-0 grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+          <!-- Columna Izquierda: Tasas del Día + Perfil del Negocio + Respaldo -->
+          <div class="lg:col-span-5 flex flex-col gap-gutter-lg">
+
+            <!-- Configuración de Tasas y Meta -->
+            <form id="form-settings"
+              class="bg-light-surface-card border border-light-outline rounded-lg p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between">
+                <h2 class="font-title text-title-md text-light-on-surface">Tasas de trabajo y negocio</h2>
+                <button type="button" data-action="sync-rates"
+                  class="inline-flex items-center gap-1 font-label text-label-sm text-brand-orange-text bg-brand-orange-tint hover:bg-brand-orange hover:text-light-on-primary px-2.5 py-1 rounded-full transition-colors">
+                  <span class="material-symbols-outlined text-[15px]">sync</span>
+                  <span>DolarApi</span>
+                </button>
+              </div>
+
+              <label class="flex flex-col gap-1">
+                <span class="font-label text-label-sm text-light-on-surface-muted">Modo de actualización (DolarApi
+                  Venezuela)</span>
+                <select id="set-auto-rate-mode"
+                  class="w-full bg-light-surface border border-light-outline rounded-md px-3 py-2 font-body text-body-sm text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
+                  <option value="bcv_paralelo">Automático siempre: Cliente = BCV Oficial · Costo = Paralelo</option>
+                  <option value="paralelo_spread">Automático siempre: Costo = Paralelo · Cliente = Paralelo - %</option>
+                  <option value="manual">Manual: Fijar mis propias tasas sin sobrescribir</option>
+                </select>
+              </label>
+
+              <label id="wrap-auto-spread" hidden class="flex flex-col gap-1">
+                <span class="font-label text-label-sm text-light-on-surface-muted">Descuento % sobre Paralelo para Tasa
+                  Cliente</span>
+                <input id="set-auto-spread" type="number" step="0.1" min="0" max="80" value="5.0"
+                  class="w-full bg-light-surface border border-light-outline rounded-md px-3 py-2 font-mono text-mono-md text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
+              </label>
+
+              <p id="settings-dolarapi-info"
+                class="font-body text-[12px] text-light-on-surface-muted bg-light-surface px-3 py-2 rounded-md">
+                Conectado a ve.dolarapi.com para mantener las tasas del día siempre actualizadas.
+              </p>
+
+              <div class="grid grid-cols-2 gap-gutter-sm">
+                <label class="flex flex-col gap-1">
+                  <span class="font-label text-label-sm text-light-on-surface-muted">Tasa Cliente (VES/USD)</span>
+                  <input id="set-sell-rate" type="number" step="0.01" required
+                    class="w-full bg-light-surface border border-light-outline rounded-md px-3 py-2 font-mono text-mono-md text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
+                </label>
+                <label class="flex flex-col gap-1">
+                  <span class="font-label text-label-sm text-light-on-surface-muted">Costo USDT (VES/USD)</span>
+                  <input id="set-cost-rate" type="number" step="0.01" required
+                    class="w-full bg-light-surface border border-light-outline rounded-md px-3 py-2 font-mono text-mono-md text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
+                </label>
+              </div>
+
+              <div class="grid grid-cols-2 gap-gutter-sm">
+                <label class="flex flex-col gap-1">
+                  <span class="font-label text-label-sm text-light-on-surface-muted">Comisión fija ($ USD)</span>
+                  <input id="set-default-fee" type="number" step="0.01" min="0"
+                    class="w-full bg-light-surface border border-light-outline rounded-md px-3 py-2 font-mono text-mono-md text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
+                </label>
+                <label class="flex flex-col gap-1">
+                  <span class="font-label text-label-sm text-light-on-surface-muted">Meta diaria ($ USD)</span>
+                  <input id="set-daily-goal" type="number" step="1" min="1"
+                    class="w-full bg-light-surface border border-light-outline rounded-md px-3 py-2 font-mono text-mono-md text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
+                </label>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm pt-1 border-t border-light-outline">
+                <label class="flex flex-col gap-1">
+                  <span class="font-label text-label-sm text-light-on-surface-muted">Nombre en recibos</span>
+                  <input id="set-biz-name" type="text" required
+                    class="w-full bg-light-surface border border-light-outline rounded-md px-3 py-2 font-body text-body-md text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
+                </label>
+                <label class="flex flex-col gap-1">
+                  <span class="font-label text-label-sm text-light-on-surface-muted">Operador responsable</span>
+                  <input id="set-op-name" type="text" required
+                    class="w-full bg-light-surface border border-light-outline rounded-md px-3 py-2 font-body text-body-md text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
+                </label>
+              </div>
+
+              <button type="submit"
+                class="w-full bg-brand-orange hover:bg-brand-orange-soft text-light-on-primary font-label text-label-lg py-3 rounded-lg transition-colors">
+                Guardar tasas y configuración
+              </button>
+            </form>
+
+            <!-- Respaldo Local y Restauración -->
+            <section
+              class="bg-light-surface-card border border-light-outline rounded-lg p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
+              <h2 class="font-title text-title-md text-light-on-surface">Respaldo de base contable</h2>
+              <p class="font-body text-body-sm text-light-on-surface-muted">Tus cuentas se guardan en este navegador.
+                Descarga copias JSON periódicas para respaldar tu contabilidad.</p>
+
+              <div class="grid grid-cols-2 gap-gutter-sm pt-1">
+                <button type="button" id="btn-backup-json"
+                  class="inline-flex items-center justify-center gap-1.5 bg-light-surface hover:bg-light-outline/60 border border-light-outline text-light-on-surface font-label text-label-md py-2.5 px-3 rounded-lg">
+                  <span class="material-symbols-outlined text-[18px]">save</span>
+                  <span>Descargar JSON</span>
+                </button>
+                <label
+                  class="inline-flex items-center justify-center gap-1.5 bg-light-surface hover:bg-light-outline/60 border border-light-outline text-light-on-surface font-label text-label-md py-2.5 px-3 rounded-lg cursor-pointer">
+                  <span class="material-symbols-outlined text-[18px]">upload_file</span>
+                  <span>Importar JSON</span>
+                  <input id="input-restore-json" type="file" accept=".json,application/json" class="sr-only">
+                </label>
+              </div>
+
+              <button type="button" id="btn-reset-demo"
+                class="mt-1 w-full bg-light-surface-card border border-light-outline text-light-on-surface-muted hover:bg-light-surface font-label text-label-md py-2.5 rounded-lg transition-colors">
+                Vaciar todos los registros (Reiniciar en cero)
+              </button>
+
+              <button type="button" data-action="logout"
+                class="mt-1 w-full inline-flex items-center justify-center gap-2 bg-light-surface-card border border-light-outline text-error hover:bg-error-bg font-label text-label-lg py-3 rounded-lg transition-colors">
+                <span class="material-symbols-outlined text-[19px]" aria-hidden="true">logout</span>
+                <span>Cerrar sesión</span>
+              </button>
+            </section>
+          </div>
+
+          <!-- Columna Derecha: Asistente de Arqueo / Cierre de Caja en 3 Pasos (Inspirado en VerificacionKyc) -->
+          <section
+            class="lg:col-span-7 bg-light-surface-card border border-light-outline rounded-lg p-gutter-lg shadow-sm flex flex-col gap-gutter-lg">
+            <header class="flex flex-col gap-gutter-md border-b border-light-outline pb-3">
+              <div class="flex items-center justify-between">
+                <div class="flex flex-col">
+                  <h2 class="font-headline text-headline-md text-light-on-surface">Arqueo y Cierre de Caja</h2>
+                  <span class="font-body text-body-sm text-light-on-surface-muted">Verifica que el saldo real de tus
+                    bancos coincida con el sistema</span>
+                </div>
+                <span id="audit-step-counter" class="font-label text-label-md text-brand-orange-text tabular-nums">Paso
+                  1 de 3</span>
+              </div>
+
+              <!-- 3-Step Orange Progress Indicator (Diseño de VerificacionKyc) -->
+              <div class="grid grid-cols-3 gap-2" role="tablist">
+                <button type="button" data-audit-tab="1" class="audit-bar flex flex-col gap-1 text-left">
+                  <span class="audit-track h-1.5 w-full rounded-full bg-brand-orange transition-colors"></span>
+                  <span class="font-label text-label-sm text-brand-orange-text">1. Cajas USD/USDT</span>
+                </button>
+                <button type="button" data-audit-tab="2" class="audit-bar flex flex-col gap-1 text-left">
+                  <span class="audit-track h-1.5 w-full rounded-full bg-light-outline transition-colors"></span>
+                  <span class="font-label text-label-sm text-light-on-surface-muted">2. Bancos VES</span>
+                </button>
+                <button type="button" data-audit-tab="3" class="audit-bar flex flex-col gap-1 text-left">
+                  <span class="audit-track h-1.5 w-full rounded-full bg-light-outline transition-colors"></span>
+                  <span class="font-label text-label-sm text-light-on-surface-muted">3. Acta de Cierre</span>
+                </button>
+              </div>
+            </header>
+
+            <!-- Paso 1 Arqueo: USD / USDT -->
+            <div id="audit-panel-1" class="audit-panel flex flex-col gap-gutter-md">
+              <p class="font-body text-body-sm text-light-on-surface-muted">Ingresa el saldo real que ves ahora mismo en
+                Zelle, Binance y Efectivo para detectar descuadres:</p>
+              <div id="audit-inputs-usd" class="flex flex-col gap-gutter-sm"></div>
+            </div>
+
+            <!-- Paso 2 Arqueo: VES -->
+            <div id="audit-panel-2" class="audit-panel flex flex-col gap-gutter-md" hidden>
+              <p class="font-body text-body-sm text-light-on-surface-muted">Ingresa el saldo disponible en tus bancos en
+                Bolívares (Banesco, Mercantil, BDV):</p>
+              <div id="audit-inputs-ves" class="flex flex-col gap-gutter-sm"></div>
+            </div>
+
+            <!-- Paso 3 Arqueo: Resumen de Cuadre y Meta Diaria -->
+            <div id="audit-panel-3" class="audit-panel flex flex-col gap-gutter-md" hidden>
+              <div id="audit-summary-box"
+                class="bg-surface-dark text-on-surface-dark rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+                <!-- Llenado por JS -->
+              </div>
+            </div>
+
+            <footer class="flex items-center gap-gutter-sm pt-2 border-t border-light-outline">
+              <button type="button" id="btn-audit-prev" hidden
+                class="bg-light-surface border border-light-outline text-light-on-surface font-label text-label-md px-4 py-3 rounded-lg">
+                Atrás
+              </button>
+              <button type="button" id="btn-audit-next"
+                class="flex-1 inline-flex items-center justify-center gap-2 bg-brand-orange hover:bg-brand-orange-soft text-light-on-primary font-label text-label-lg px-5 py-3 rounded-lg transition-colors">
+                <span id="btn-audit-next-label">Continuar a bancos VES</span>
+                <span class="material-symbols-outlined text-[19px]">arrow_forward</span>
+              </button>
+              <button type="button" id="btn-audit-apply" hidden
+                class="flex-1 inline-flex items-center justify-center gap-2 bg-brand-orange hover:bg-brand-orange-soft text-light-on-primary font-label text-label-lg px-5 py-3 rounded-lg transition-colors">
+                <span>Ajustar diferencias y guardar cierre</span>
+                <span class="material-symbols-outlined text-[19px]">verified</span>
+              </button>
+            </footer>
+          </section>
+
+        </main>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- BARRA DE NAVEGACIÓN INFERIOR DE 5 PESTAÑAS (Móvil < lg, fiel al diseño original) -->
+  <nav id="mobile-bottom-nav" hidden aria-label="Navegación principal móvil"
+    class="lg:hidden fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] bg-light-surface-card border-t border-light-outline px-2 py-2 z-40">
+    <ul class="grid grid-cols-5 items-center">
+      <li>
+        <button type="button" data-nav="inicio"
+          class="mobile-nav-btn w-full flex flex-col items-center gap-0.5 py-1 text-brand-orange-text">
+          <span class="material-symbols-outlined text-[22px] icon-filled">home</span>
+          <span class="font-label text-label-sm">Inicio</span>
+        </button>
+      </li>
+      <li>
+        <button type="button" data-nav="registrar"
+          class="mobile-nav-btn w-full flex flex-col items-center gap-0.5 py-1 text-light-on-surface-muted hover:text-light-on-surface">
+          <span class="material-symbols-outlined text-[22px]">post_add</span>
+          <span class="font-label text-label-sm">Asentar</span>
+        </button>
+      </li>
+      <li>
+        <button type="button" data-nav="cuentas"
+          class="mobile-nav-btn relative w-full flex flex-col items-center gap-0.5 py-1 text-light-on-surface-muted hover:text-light-on-surface">
+          <span class="material-symbols-outlined text-[22px]">account_balance_wallet</span>
+          <span class="font-label text-label-sm">Cuentas</span>
+          <span id="mobile-nav-pending-dot" hidden
+            class="absolute top-1 right-5 w-2 h-2 rounded-full bg-brand-orange"></span>
+        </button>
+      </li>
+      <li>
+        <button type="button" data-nav="historial"
+          class="mobile-nav-btn w-full flex flex-col items-center gap-0.5 py-1 text-light-on-surface-muted hover:text-light-on-surface">
+          <span class="material-symbols-outlined text-[22px]">history</span>
+          <span class="font-label text-label-sm">Libro</span>
+        </button>
+      </li>
+      <li>
+        <button type="button" data-nav="clientes"
+          class="mobile-nav-btn w-full flex flex-col items-center gap-0.5 py-1 text-light-on-surface-muted hover:text-light-on-surface">
+          <span class="material-symbols-outlined text-[22px]">group</span>
+          <span class="font-label text-label-sm">Clientes</span>
+        </button>
+      </li>
+    </ul>
+  </nav>
+
+  <!-- =======================================================================
+       MODALES INTERACTIVOS (Cliente, Nueva Cuenta, Fondeo P2P, Ajuste/Gasto, Liquidación)
+       ======================================================================= -->
+
+  <!-- 1. Modal Agregar / Editar Cliente -->
+  <div id="modal-client" hidden
+    class="fixed inset-0 bg-surface-dark/60 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div
+      class="animate-modal w-full max-w-[440px] bg-light-surface-card rounded-t-xl sm:rounded-xl p-gutter-xl flex flex-col gap-gutter-md max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 id="modal-client-title" class="font-headline text-headline-md text-light-on-surface">Nuevo cliente / destino
+        </h2>
+        <button type="button" data-close-modal="modal-client" aria-label="Cerrar"
+          class="w-9 h-9 rounded-full bg-light-surface flex items-center justify-center text-light-on-surface">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+      <form id="form-client" class="flex flex-col gap-gutter-md">
+        <input type="hidden" id="cli-id">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-md text-light-on-surface">Cliente (quien envía)</span>
+            <input id="cli-name" type="text" required placeholder="Ej. Elena Vargas"
+              class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-body text-body-md">
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-md text-light-on-surface">Teléfono / WhatsApp</span>
+            <input id="cli-phone" type="text" placeholder="Ej. +1 786-555-0192"
+              class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-body text-body-md">
+          </label>
+        </div>
+
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-md text-light-on-surface">Nombre del destinatario en destino</span>
+          <input id="cli-recipient" type="text" required placeholder="Ej. Sofía Vargas"
+            class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-body text-body-md">
+        </label>
+
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-md text-light-on-surface">Banco destino</span>
+            <select id="cli-bank"
+              class="w-full bg-light-surface border border-light-outline rounded-md px-3 py-2.5 font-body text-body-md">
+              <option>Banesco</option>
+              <option>Banco Mercantil</option>
+              <option>Banco de Venezuela</option>
+              <option>BBVA Provincial</option>
+              <option>BNC</option>
+              <option>Zelle / Otro</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-md text-light-on-surface">Método</span>
+            <select id="cli-method"
+              class="w-full bg-light-surface border border-light-outline rounded-md px-3 py-2.5 font-body text-body-md">
+              <option>Pago Móvil</option>
+              <option>Transferencia</option>
+              <option>Efectivo</option>
+              <option>Zelle / USDT</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-md text-light-on-surface">Cédula / RIF</span>
+            <input id="cli-doc" type="text" placeholder="Ej. V-19.482.310"
+              class="w-full bg-light-surface border border-light-outline rounded-md px-3 py-2.5 font-body text-body-md">
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-md text-light-on-surface">Teléfono PM o Cuenta</span>
+            <input id="cli-account" type="text" required placeholder="Ej. 0414-555-0192"
+              class="w-full bg-light-surface border border-light-outline rounded-md px-3 py-2.5 font-body text-body-md">
+          </label>
+        </div>
+
+        <button type="submit"
+          class="w-full bg-brand-orange hover:bg-brand-orange-soft text-light-on-primary font-label text-label-lg py-3.5 rounded-lg">
+          Guardar cliente
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. Modal Crear Nueva Cuenta / Billetera -->
+  <div id="modal-account" hidden
+    class="fixed inset-0 bg-surface-dark/60 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div
+      class="animate-modal w-full max-w-[440px] bg-light-surface-card rounded-t-xl sm:rounded-xl p-gutter-xl flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between">
+        <h2 class="font-headline text-headline-md text-light-on-surface">Agregar caja o banco</h2>
+        <button type="button" data-close-modal="modal-account" aria-label="Cerrar"
+          class="w-9 h-9 rounded-full bg-light-surface flex items-center justify-center text-light-on-surface">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+      <form id="form-account" class="flex flex-col gap-gutter-md">
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-md text-light-on-surface">Nombre de la cuenta</span>
+          <input id="acc-name" type="text" required placeholder="Ej. Banesco Panamá / Provincial VES"
+            class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-body text-body-md">
+        </label>
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-md text-light-on-surface">Moneda</span>
+            <select id="acc-currency"
+              class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-body text-body-md">
+              <option value="USD">USD (Dólares)</option>
+              <option value="USDT">USDT (Tether)</option>
+              <option value="VES">VES (Bolívares)</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-md text-light-on-surface">Saldo inicial</span>
+            <input id="acc-balance" type="number" step="0.01" value="0.00" required
+              class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-mono text-mono-md">
+          </label>
+        </div>
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-md text-light-on-surface">Identificador / Titular</span>
+          <input id="acc-holder" type="text" placeholder="Ej. Pago Móvil 0414-0000 / Correo Zelle"
+            class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-body text-body-md">
+        </label>
+        <button type="submit"
+          class="w-full bg-brand-orange hover:bg-brand-orange-soft text-light-on-primary font-label text-label-lg py-3.5 rounded-lg">
+          Crear cuenta
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. Modal Fondeo / Cambio entre Cuentas Propias (ej. Vender USDT -> Recargar VES) -->
+  <div id="modal-exchange" hidden
+    class="fixed inset-0 bg-surface-dark/60 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div
+      class="animate-modal w-full max-w-[440px] bg-light-surface-card rounded-t-xl sm:rounded-xl p-gutter-xl flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="font-headline text-headline-md text-light-on-surface">Fondeo / Cambio interno</h2>
+          <p class="font-body text-body-sm text-light-on-surface-muted">Ej: Vender USDT en Binance para recargar
+            Bolívares</p>
+        </div>
+        <button type="button" data-close-modal="modal-exchange" aria-label="Cerrar"
+          class="w-9 h-9 rounded-full bg-light-surface flex items-center justify-center text-light-on-surface">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+      <form id="form-exchange" class="flex flex-col gap-gutter-md">
+        <div class="bg-light-surface border border-light-outline rounded-lg p-gutter-md flex flex-col gap-2">
+          <span class="font-label text-label-sm text-error">1. Sale de tu cuenta:</span>
+          <select id="ex-account-out"
+            class="w-full bg-light-surface-card border border-light-outline rounded-md px-3 py-2 font-body text-body-md"></select>
+          <input id="ex-amount-out" type="number" step="0.01" min="0.01" required
+            placeholder="Monto que sale (ej. 500.00)"
+            class="w-full bg-light-surface-card border border-light-outline rounded-md px-3 py-2 font-mono text-mono-md">
+        </div>
+
+        <div class="bg-light-surface border border-light-outline rounded-lg p-gutter-md flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-sm text-success">2. Entra a tu cuenta:</span>
+            <span id="ex-implied-rate" class="font-mono text-[11px] text-brand-orange-text">Tasa: --</span>
+          </div>
+          <select id="ex-account-in"
+            class="w-full bg-light-surface-card border border-light-outline rounded-md px-3 py-2 font-body text-body-md"></select>
+          <input id="ex-amount-in" type="number" step="0.01" min="0.01" required
+            placeholder="Monto que entra (ej. 29100.00)"
+            class="w-full bg-light-surface-card border border-light-outline rounded-md px-3 py-2 font-mono text-mono-md">
+        </div>
+
+        <input id="ex-ref" type="text" placeholder="Referencia P2P o nota (ej. Orden Binance #9182)"
+          class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-body text-body-md">
+
+        <button type="submit"
+          class="w-full bg-brand-orange hover:bg-brand-orange-soft text-light-on-primary font-label text-label-lg py-3.5 rounded-lg">
+          Registrar traspaso / fondeo
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. Modal Ajuste de Saldo o Gasto Operativo -->
+  <div id="modal-adjust" hidden
+    class="fixed inset-0 bg-surface-dark/60 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div
+      class="animate-modal w-full max-w-[440px] bg-light-surface-card rounded-t-xl sm:rounded-xl p-gutter-xl flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between">
+        <h2 class="font-headline text-headline-md text-light-on-surface">Ajuste, ingreso o gasto</h2>
+        <button type="button" data-close-modal="modal-adjust" aria-label="Cerrar"
+          class="w-9 h-9 rounded-full bg-light-surface flex items-center justify-center text-light-on-surface">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+      <form id="form-adjust" class="flex flex-col gap-gutter-md">
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-md text-light-on-surface">Cuenta a afectar</span>
+          <select id="adj-account"
+            class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-body text-body-md"></select>
+        </label>
+
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-md text-light-on-surface">Tipo de movimiento</span>
+            <select id="adj-mode"
+              class="w-full bg-light-surface border border-light-outline rounded-md px-3 py-2.5 font-body text-body-md">
+              <option value="gasto">Restar (Gasto / Salida)</option>
+              <option value="ingreso">Sumar (Ingreso / Abono)</option>
+              <option value="fijar">Fijar saldo exacto</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-md text-light-on-surface">Monto</span>
+            <input id="adj-amount" type="number" step="0.01" required placeholder="0.00"
+              class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-mono text-mono-md">
+          </label>
+        </div>
+
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-md text-light-on-surface">Motivo o concepto</span>
+          <input id="adj-reason" type="text" required placeholder="Ej. Comisión bancaria 0.3% / Pago internet / Capital"
+            class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-body text-body-md">
+        </label>
+
+        <label
+          class="flex items-center gap-2.5 bg-light-surface p-3 rounded-md border border-light-outline cursor-pointer">
+          <input id="adj-is-profit" type="checkbox" checked
+            class="rounded text-brand-orange focus:ring-brand-orange h-4 w-4">
+          <span class="font-body text-body-sm text-light-on-surface">Incluir en el cálculo de ganancia/gasto neto del
+            período</span>
+        </label>
+
+        <button type="submit"
+          class="w-full bg-brand-orange hover:bg-brand-orange-soft text-light-on-primary font-label text-label-lg py-3.5 rounded-lg">
+          Aplicar asiento de ajuste
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 5. Modal Liquidar Cobro o Pago Pendiente -->
+  <div id="modal-settle" hidden
+    class="fixed inset-0 bg-surface-dark/60 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div
+      class="animate-modal w-full max-w-[440px] bg-light-surface-card rounded-t-xl sm:rounded-xl p-gutter-xl flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between">
+        <h2 id="settle-title" class="font-headline text-headline-md text-light-on-surface">Liquidar pendiente</h2>
+        <button type="button" data-close-modal="modal-settle" aria-label="Cerrar"
+          class="w-9 h-9 rounded-full bg-light-surface flex items-center justify-center text-light-on-surface">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+      <form id="form-settle" class="flex flex-col gap-gutter-md">
+        <input type="hidden" id="settle-tx-id">
+        <input type="hidden" id="settle-type">
+        <p id="settle-desc" class="font-body text-body-md text-light-on-surface-muted"></p>
+
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-md text-light-on-surface">Cuenta donde impacta el saldo</span>
+          <select id="settle-account"
+            class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-body text-body-md"></select>
+        </label>
+
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-md text-light-on-surface">Referencia de confirmación</span>
+          <input id="settle-ref" type="text" required placeholder="Ej. ZELLE-11293 / PM-99402"
+            class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-mono text-mono-md">
+        </label>
+
+        <button type="submit"
+          class="w-full bg-brand-orange hover:bg-brand-orange-soft text-light-on-primary font-label text-label-lg py-3.5 rounded-lg">
+          Confirmar y actualizar saldo
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast de Notificación No Intrusiva -->
+  <div id="app-toast" hidden
+    class="fixed bottom-24 lg:bottom-6 right-4 left-4 sm:left-auto sm:w-96 bg-surface-dark text-on-surface-dark border border-white/10 rounded-lg px-4 py-3 shadow-lg z-50 flex items-center gap-3">
+    <span class="material-symbols-outlined text-brand-orange-soft text-[20px]">check_circle</span>
+    <span id="app-toast-msg" class="font-body text-body-md flex-1">Asiento guardado correctamente</span>
+  </div>
+
+  <!-- Scripts de la Aplicación (sin CORS en file://) -->
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/app.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,746 @@
+/**
+ * RemesApp Contable — Motor Contable y Persistencia (LocalStorage)
+ */
+(function () {
+  window.RemesApp = window.RemesApp || {};
+
+  const LEGACY_DEMO_KEY = 'remesapp_contable_state_v1';
+  const STORAGE_KEY = 'remesapp_contable_clean_v1';
+
+  function round2(num) {
+    return Math.round((Number(num) + Number.EPSILON) * 100) / 100;
+  }
+
+  function loadState() {
+    const defaults = window.RemesApp.getDefaultState();
+    try {
+      // Eliminar cualquier dato de demostración guardado previamente en el navegador
+      localStorage.removeItem(LEGACY_DEMO_KEY);
+
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.accounts) && Array.isArray(parsed.transactions)) {
+          parsed.settings = {
+            ...defaults.settings,
+            ...(parsed.settings || {})
+          };
+          parsed.marketRates = {
+            ...defaults.marketRates,
+            ...(parsed.marketRates || {})
+          };
+          return parsed;
+        }
+      }
+    } catch (e) {
+      console.warn('No se pudo cargar estado previo, usando estado inicial.', e);
+    }
+    saveState(defaults);
+    return defaults;
+  }
+
+  function saveState(state) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      console.error('Error guardando en localStorage:', e);
+    }
+  }
+
+  const Store = {
+    state: loadState(),
+    listeners: [],
+
+    subscribe(fn) {
+      this.listeners.push(fn);
+    },
+
+    notify() {
+      saveState(this.state);
+      this.listeners.forEach((fn) => fn(this.state));
+    },
+
+    clearAllData() {
+      const fresh = window.RemesApp.getDefaultState();
+      fresh.settings = {
+        ...fresh.settings,
+        businessName: this.state.settings.businessName,
+        operatorName: this.state.settings.operatorName,
+        sellRate: this.state.settings.sellRate,
+        costRate: this.state.settings.costRate,
+        autoRateMode: this.state.settings.autoRateMode,
+        autoSpreadPct: this.state.settings.autoSpreadPct
+      };
+      fresh.marketRates = { ...(this.state.marketRates || fresh.marketRates) };
+      this.state = fresh;
+      this.notify();
+    },
+
+    resetToDemo() {
+      this.clearAllData();
+    },
+
+    importBackup(jsonObj) {
+      if (!jsonObj || !Array.isArray(jsonObj.accounts) || !Array.isArray(jsonObj.transactions)) {
+        throw new Error('El archivo no tiene una estructura contable válida.');
+      }
+      this.state = jsonObj;
+      this.notify();
+    },
+
+    // ---- Consultas y Cálculos ----
+
+    getAccount(id) {
+      return this.state.accounts.find((a) => a.id === id) || null;
+    },
+
+    getClient(id) {
+      return this.state.clients.find((c) => c.id === id) || null;
+    },
+
+    getTransaction(id) {
+      return this.state.transactions.find((t) => t.id === id) || null;
+    },
+
+    /**
+     * Calcula desglose de remesa antes de guardarla
+     * direction: 'USD_TO_VES' | 'VES_TO_USD'
+     */
+    calculateRemittance({ direction = 'USD_TO_VES', amountIn = 0, feeUsd = 0, sellRate = 55.4, costRate = 58.2 }) {
+      const amt = Math.max(0, Number(amountIn) || 0);
+      const fee = Math.max(0, Number(feeUsd) || 0);
+      const sRate = Math.max(0.0001, Number(sellRate) || 1);
+      const cRate = Math.max(0.0001, Number(costRate) || 1);
+
+      if (direction === 'VES_TO_USD') {
+        // Cliente entrega VES y recibe USD (ej. tasa cobrada 60.50 VES/USD vs costo 58.20)
+        const usdDelivered = round2(amt / sRate);
+        const netUsdOut = Math.max(0, round2(usdDelivered - fee));
+        const costInVes = netUsdOut * cRate;
+        const profitVes = round2(amt - costInVes);
+        const profitUsd = round2(profitVes / cRate);
+        const marginPct = amt > 0 ? round2((profitVes / amt) * 100) : 0;
+        return {
+          totalClientPays: round2(amt),
+          amountOut: netUsdOut,
+          profitUsd,
+          profitVes,
+          marginPct
+        };
+      }
+
+      // Caso principal: USD / USDT -> VES
+      const totalClientPays = round2(amt + fee);
+      const vesDelivered = round2(amt * sRate);
+      const costInUsd = vesDelivered / cRate;
+      const profitUsd = round2(totalClientPays - costInUsd);
+      const profitVes = round2(profitUsd * cRate);
+      const marginPct = totalClientPays > 0 ? round2((profitUsd / totalClientPays) * 100) : 0;
+
+      return {
+        totalClientPays,
+        amountOut: vesDelivered,
+        profitUsd,
+        profitVes,
+        marginPct
+      };
+    },
+
+    computeStatus(collected, paidOut) {
+      if (collected && paidOut) return 'cuadrado';
+      if (!collected && paidOut) return 'por_cobrar';
+      if (collected && !paidOut) return 'por_pagar';
+      return 'pendiente_ambos';
+    },
+
+    /**
+     * Métricas globales de liquidez, cuentas por cobrar/pagar y ganancias
+     * period: 'today' | 'month' | 'all'
+     */
+    getMetrics(period = 'today') {
+      const now = new Date();
+      const todayPrefix = now.toISOString().slice(0, 10);
+      const monthPrefix = now.toISOString().slice(0, 7);
+
+      let totalUsdLiquidity = 0;
+      let totalVesLiquidity = 0;
+
+      this.state.accounts.forEach((acc) => {
+        if (acc.currency === 'VES') {
+          totalVesLiquidity += Number(acc.balance) || 0;
+        } else {
+          totalUsdLiquidity += Number(acc.balance) || 0;
+        }
+      });
+
+      let receivableUsd = 0;
+      let receivableVes = 0;
+      let payableVes = 0;
+      let payableUsd = 0;
+      let pendingCount = 0;
+
+      let periodProfitUsd = 0;
+      let periodProfitVes = 0;
+      let periodVolumeUsd = 0;
+      let periodOpsCount = 0;
+      let periodExpensesUsd = 0;
+
+      const costRate = Number(this.state.settings.costRate) || 58.2;
+
+      this.state.transactions.forEach((tx) => {
+        if (tx.status === 'anulado') return;
+
+        // Cuentas por cobrar / pagar activas (siempre globales)
+        if (tx.kind === 'remesa') {
+          if (!tx.collected) {
+            pendingCount++;
+            if (tx.currencyIn === 'VES') {
+              receivableVes += Number(tx.amountIn) || 0;
+            } else {
+              receivableUsd += (Number(tx.amountIn) || 0) + (Number(tx.feeUsd) || 0);
+            }
+          }
+          if (!tx.paidOut) {
+            if (tx.collected) pendingCount++;
+            if (tx.currencyOut === 'VES') {
+              payableVes += Number(tx.amountOut) || 0;
+            } else {
+              payableUsd += Number(tx.amountOut) || 0;
+            }
+          }
+        }
+
+        // Filtro por periodo para ganancias y volumen
+        const dateStr = tx.createdAt || '';
+        const inPeriod =
+          period === 'all' ||
+          (period === 'today' && dateStr.startsWith(todayPrefix)) ||
+          (period === 'month' && dateStr.startsWith(monthPrefix));
+
+        if (!inPeriod) return;
+
+        if (tx.kind === 'remesa') {
+          periodOpsCount++;
+          periodProfitUsd += Number(tx.profitUsd) || 0;
+          periodProfitVes += Number(tx.profitVes) || 0;
+          if (tx.currencyIn === 'VES') {
+            periodVolumeUsd += (Number(tx.amountOut) || 0);
+          } else {
+            periodVolumeUsd += (Number(tx.amountIn) || 0);
+          }
+        } else if (tx.kind === 'ajuste') {
+          periodProfitUsd += Number(tx.profitUsd) || 0;
+          periodProfitVes += Number(tx.profitVes) || 0;
+          if ((Number(tx.profitUsd) || 0) < 0) {
+            periodExpensesUsd += Math.abs(Number(tx.profitUsd) || 0);
+          }
+        }
+      });
+
+      const vesInUsdEquivalent = costRate > 0 ? totalVesLiquidity / costRate : 0;
+      const estimatedPatrimonyUsd =
+        totalUsdLiquidity +
+        vesInUsdEquivalent +
+        receivableUsd +
+        (receivableVes / costRate) -
+        (payableVes / costRate) -
+        payableUsd;
+
+      return {
+        totalUsdLiquidity: round2(totalUsdLiquidity),
+        totalVesLiquidity: round2(totalVesLiquidity),
+        vesInUsdEquivalent: round2(vesInUsdEquivalent),
+        receivableUsd: round2(receivableUsd),
+        receivableVes: round2(receivableVes),
+        payableVes: round2(payableVes),
+        payableUsd: round2(payableUsd),
+        pendingCount,
+        periodProfitUsd: round2(periodProfitUsd),
+        periodProfitVes: round2(periodProfitVes),
+        periodVolumeUsd: round2(periodVolumeUsd),
+        periodOpsCount,
+        periodExpensesUsd: round2(periodExpensesUsd),
+        estimatedPatrimonyUsd: round2(estimatedPatrimonyUsd)
+      };
+    },
+
+    // ---- Acciones Contables ----
+
+    updateSettings(partial) {
+      this.state.settings = {
+        ...this.state.settings,
+        ...partial
+      };
+      this.applyAutoRatesFromMarket();
+      this.notify();
+    },
+
+    applyAutoRatesFromMarket() {
+      const mr = this.state.marketRates || {};
+      const st = this.state.settings;
+      const bcv = Number(mr.oficial) || 0;
+      const par = Number(mr.paralelo) || 0;
+
+      if (st.autoRateMode === 'bcv_paralelo') {
+        if (bcv > 0) st.sellRate = round2(bcv);
+        if (par > 0) st.costRate = round2(par);
+      } else if (st.autoRateMode === 'paralelo_spread') {
+        const pct = Math.max(0, Math.min(90, Number(st.autoSpreadPct) || 0));
+        if (par > 0) {
+          st.costRate = round2(par);
+          st.sellRate = round2(par * (1 - pct / 100));
+        }
+      }
+    },
+
+    /**
+     * Consulta en vivo DolarApi Venezuela (https://ve.dolarapi.com/v1/dolares)
+     * y actualiza automáticamente las tasas del día.
+     */
+    async syncDolarApi() {
+      this.state.marketRates = this.state.marketRates || {};
+      this.state.marketRates.status = 'loading';
+      this.notify();
+
+      try {
+        const res = await fetch('https://ve.dolarapi.com/v1/dolares', {
+          method: 'GET',
+          cache: 'no-store',
+          headers: { Accept: 'application/json' }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const list = await res.json();
+        if (!Array.isArray(list)) throw new Error('Respuesta inesperada de DolarApi');
+
+        const oficialObj = list.find(
+          (item) => item.fuente === 'oficial' || /oficial|bcv/i.test(String(item.nombre || ''))
+        );
+        const paraleloObj = list.find(
+          (item) => item.fuente === 'paralelo' || /paralelo|yadio/i.test(String(item.nombre || ''))
+        );
+
+        const oficialVal = Number(oficialObj?.promedio ?? oficialObj?.venta ?? oficialObj?.compra) || 0;
+        const paraleloVal = Number(paraleloObj?.promedio ?? paraleloObj?.venta ?? paraleloObj?.compra) || 0;
+
+        if (oficialVal > 0) {
+          this.state.marketRates.oficial = round2(oficialVal);
+          this.state.marketRates.oficialDate = oficialObj.fechaActualizacion || new Date().toISOString();
+        }
+        if (paraleloVal > 0) {
+          this.state.marketRates.paralelo = round2(paraleloVal);
+          this.state.marketRates.paraleloDate = paraleloObj.fechaActualizacion || new Date().toISOString();
+        }
+
+        this.state.marketRates.lastSyncAt = new Date().toISOString();
+        this.state.marketRates.status = 'live';
+
+        this.applyAutoRatesFromMarket();
+        this.notify();
+        return this.state.marketRates;
+      } catch (err) {
+        console.warn('Error consultando DolarApi Venezuela:', err);
+        this.state.marketRates.status = this.state.marketRates.oficial ? 'cached' : 'error';
+        this.notify();
+        return null;
+      }
+    },
+
+    addAccount({ name, type, currency, balance, holder }) {
+      const id = 'acc-' + Date.now().toString(36);
+      const newAcc = {
+        id,
+        name: name.trim(),
+        type: (type || 'Cuenta').trim(),
+        currency: currency || 'USD',
+        balance: round2(Number(balance) || 0),
+        holder: (holder || '').trim(),
+        color: currency === 'VES' ? 'brand' : currency === 'USDT' ? 'warning' : 'info'
+      };
+      this.state.accounts.push(newAcc);
+      this.notify();
+      return newAcc;
+    },
+
+    deleteAccount(accountId) {
+      this.state.accounts = this.state.accounts.filter((a) => a.id !== accountId);
+      this.notify();
+    },
+
+    adjustAccountBalance({ accountId, newBalance, reason, isOperationalExpense }) {
+      const acc = this.getAccount(accountId);
+      if (!acc) throw new Error('Cuenta no encontrada');
+
+      const target = round2(Number(newBalance) || 0);
+      const diff = round2(target - acc.balance);
+      if (diff === 0) return null;
+
+      acc.balance = target;
+      const costRate = Number(this.state.settings.costRate) || 58.2;
+
+      let profitUsd = 0;
+      let profitVes = 0;
+      if (isOperationalExpense) {
+        if (acc.currency === 'VES') {
+          profitVes = diff;
+          profitUsd = round2(diff / costRate);
+        } else {
+          profitUsd = diff;
+          profitVes = round2(diff * costRate);
+        }
+      }
+
+      const tx = {
+        id: 'AJ-' + Math.floor(10000 + Math.random() * 90000),
+        kind: 'ajuste',
+        createdAt: new Date().toISOString().slice(0, 19),
+        clientId: null,
+        clientName: diff > 0 ? `Ingreso / Ajuste en ${acc.name}` : `Egreso / Ajuste en ${acc.name}`,
+        recipientInfo: reason || 'Ajuste manual de saldo en caja/banco',
+        amountIn: diff > 0 ? Math.abs(diff) : 0,
+        currencyIn: acc.currency,
+        feeUsd: 0,
+        accountInId: diff > 0 ? acc.id : null,
+        collected: true,
+        refIn: 'AJUSTE',
+        sellRate: costRate,
+        costRate: costRate,
+        amountOut: diff < 0 ? Math.abs(diff) : 0,
+        currencyOut: acc.currency,
+        accountOutId: diff < 0 ? acc.id : null,
+        paidOut: true,
+        refOut: 'AJUSTE',
+        profitUsd,
+        profitVes,
+        status: 'cuadrado',
+        notes: reason || 'Ajuste contable registrado por el operador.'
+      };
+
+      this.state.transactions.unshift(tx);
+      this.notify();
+      return tx;
+    },
+
+    /**
+     * Registra cambio de divisa / fondeo entre dos cuentas propias (ej. Vender USDT -> Recibir VES)
+     */
+    recordExchange({ accountOutId, amountOut, accountInId, amountIn, reference, notes }) {
+      const accOut = this.getAccount(accountOutId);
+      const accIn = this.getAccount(accountInId);
+      if (!accOut || !accIn) throw new Error('Selecciona cuentas de origen y destino válidas.');
+      if (accOut.id === accIn.id) throw new Error('La cuenta origen y destino deben ser distintas.');
+
+      const outVal = round2(Number(amountOut) || 0);
+      const inVal = round2(Number(amountIn) || 0);
+      if (outVal <= 0 || inVal <= 0) throw new Error('Los montos deben ser mayores a cero.');
+
+      accOut.balance = round2(accOut.balance - outVal);
+      accIn.balance = round2(accIn.balance + inVal);
+
+      let impliedRate = 1;
+      if (accIn.currency === 'VES' && accOut.currency !== 'VES') {
+        impliedRate = round2(inVal / outVal);
+      } else if (accOut.currency === 'VES' && accIn.currency !== 'VES') {
+        impliedRate = round2(outVal / inVal);
+      }
+
+      const tx = {
+        id: 'FD-' + Math.floor(10000 + Math.random() * 90000),
+        kind: 'fondeo',
+        createdAt: new Date().toISOString().slice(0, 19),
+        clientId: null,
+        clientName: `Fondeo: ${accOut.name} → ${accIn.name}`,
+        recipientInfo: impliedRate !== 1
+          ? `Tasa implícita: ${impliedRate.toFixed(2)} VES`
+          : 'Transferencia entre cuentas propias',
+        amountIn: inVal,
+        currencyIn: accIn.currency,
+        feeUsd: 0,
+        accountInId: accIn.id,
+        collected: true,
+        refIn: reference || 'TRASPASO',
+        sellRate: impliedRate,
+        costRate: impliedRate,
+        amountOut: outVal,
+        currencyOut: accOut.currency,
+        accountOutId: accOut.id,
+        paidOut: true,
+        refOut: reference || 'TRASPASO',
+        profitUsd: 0,
+        profitVes: 0,
+        status: 'cuadrado',
+        notes: notes || 'Movimiento interno de liquidez.'
+      };
+
+      this.state.transactions.unshift(tx);
+      this.notify();
+      return tx;
+    },
+
+    /**
+     * Registra una remesa completa y actualiza saldos según si ya fue cobrada y/o pagada
+     */
+    recordRemittance(payload) {
+      const {
+        direction = 'USD_TO_VES',
+        clientId,
+        clientName,
+        recipientInfo,
+        amountIn,
+        feeUsd = 0,
+        sellRate,
+        costRate,
+        accountInId,
+        collected = true,
+        refIn = '',
+        accountOutId,
+        paidOut = true,
+        refOut = '',
+        notes = ''
+      } = payload;
+
+      const accIn = this.getAccount(accountInId);
+      const accOut = this.getAccount(accountOutId);
+      if (!accIn || !accOut) throw new Error('Selecciona las cuentas de entrada y salida.');
+
+      const calc = this.calculateRemittance({
+        direction,
+        amountIn,
+        feeUsd,
+        sellRate,
+        costRate
+      });
+
+      const inCreditAmount = direction === 'VES_TO_USD'
+        ? round2(Number(amountIn) || 0)
+        : calc.totalClientPays;
+
+      if (collected) {
+        accIn.balance = round2(accIn.balance + inCreditAmount);
+      }
+      if (paidOut) {
+        accOut.balance = round2(accOut.balance - calc.amountOut);
+      }
+
+      const tx = {
+        id: 'RM-' + Math.floor(10000 + Math.random() * 90000),
+        kind: 'remesa',
+        direction,
+        createdAt: new Date().toISOString().slice(0, 19),
+        clientId: clientId || null,
+        clientName: (clientName || 'Cliente Directo').trim(),
+        recipientInfo: (recipientInfo || 'Pago directo').trim(),
+        amountIn: round2(Number(amountIn) || 0),
+        currencyIn: accIn.currency,
+        feeUsd: round2(Number(feeUsd) || 0),
+        accountInId: accIn.id,
+        collected: Boolean(collected),
+        refIn: (refIn || (collected ? 'VERIFICADO' : 'POR COBRAR')).trim(),
+        sellRate: round2(Number(sellRate) || 0),
+        costRate: round2(Number(costRate) || 0),
+        amountOut: calc.amountOut,
+        currencyOut: accOut.currency,
+        accountOutId: accOut.id,
+        paidOut: Boolean(paidOut),
+        refOut: (refOut || (paidOut ? 'EJECUTADO' : 'POR PAGAR')).trim(),
+        profitUsd: calc.profitUsd,
+        profitVes: calc.profitVes,
+        status: this.computeStatus(Boolean(collected), Boolean(paidOut)),
+        notes: (notes || '').trim()
+      };
+
+      this.state.transactions.unshift(tx);
+      this.notify();
+      return tx;
+    },
+
+    /**
+     * Liquida un cobro pendiente (Por cobrar -> suma el dinero a la cuenta de entrada)
+     */
+    settleCollection(txId, accountInId, refIn) {
+      const tx = this.getTransaction(txId);
+      if (!tx || tx.collected || tx.status === 'anulado') return null;
+
+      const accIn = this.getAccount(accountInId || tx.accountInId);
+      if (!accIn) throw new Error('Cuenta de cobro no válida.');
+
+      const creditAmount = tx.currencyIn === 'VES'
+        ? round2(tx.amountIn)
+        : round2(tx.amountIn + (tx.feeUsd || 0));
+
+      accIn.balance = round2(accIn.balance + creditAmount);
+      tx.accountInId = accIn.id;
+      tx.currencyIn = accIn.currency;
+      tx.collected = true;
+      tx.refIn = (refIn || 'COBRADO').trim();
+      tx.status = this.computeStatus(tx.collected, tx.paidOut);
+
+      this.notify();
+      return tx;
+    },
+
+    /**
+     * Liquida un pago pendiente en destino (Por pagar -> resta el dinero de la cuenta de salida)
+     */
+    settlePayout(txId, accountOutId, refOut) {
+      const tx = this.getTransaction(txId);
+      if (!tx || tx.paidOut || tx.status === 'anulado') return null;
+
+      const accOut = this.getAccount(accountOutId || tx.accountOutId);
+      if (!accOut) throw new Error('Cuenta de pago no válida.');
+
+      accOut.balance = round2(accOut.balance - tx.amountOut);
+      tx.accountOutId = accOut.id;
+      tx.currencyOut = accOut.currency;
+      tx.paidOut = true;
+      tx.refOut = (refOut || 'PAGADO').trim();
+      tx.status = this.computeStatus(tx.collected, tx.paidOut);
+
+      this.notify();
+      return tx;
+    },
+
+    /**
+     * Anula un asiento contable y revierte su efecto en las cuentas afectadas
+     */
+    voidTransaction(txId) {
+      const tx = this.getTransaction(txId);
+      if (!tx || tx.status === 'anulado') return null;
+
+      if (tx.collected && tx.accountInId) {
+        const accIn = this.getAccount(tx.accountInId);
+        if (accIn) {
+          const creditAmount = tx.kind === 'remesa' && tx.currencyIn !== 'VES'
+            ? round2(tx.amountIn + (tx.feeUsd || 0))
+            : round2(tx.amountIn);
+          accIn.balance = round2(accIn.balance - creditAmount);
+        }
+      }
+
+      if (tx.paidOut && tx.accountOutId) {
+        const accOut = this.getAccount(tx.accountOutId);
+        if (accOut) {
+          accOut.balance = round2(accOut.balance + tx.amountOut);
+        }
+      }
+
+      tx.status = 'anulado';
+      this.notify();
+      return tx;
+    },
+
+    addOrUpdateClient(data) {
+      const parts = (data.name || 'Cliente').trim().split(/\s+/);
+      const initials = ((parts[0]?.[0] || 'C') + (parts[1]?.[0] || parts[0]?.[1] || '')).toUpperCase();
+
+      if (data.id) {
+        const existing = this.getClient(data.id);
+        if (existing) {
+          Object.assign(existing, data, { initials });
+          this.notify();
+          return existing;
+        }
+      }
+
+      const client = {
+        id: 'cli-' + Date.now().toString(36),
+        name: data.name.trim(),
+        initials,
+        phone: (data.phone || '').trim(),
+        recipientName: (data.recipientName || data.name).trim(),
+        bank: (data.bank || 'Banesco').trim(),
+        paymentMethod: (data.paymentMethod || 'Pago Móvil').trim(),
+        docId: (data.docId || '').trim(),
+        accountDetail: (data.accountDetail || '').trim(),
+        notes: (data.notes || '').trim()
+      };
+      this.state.clients.unshift(client);
+      this.notify();
+      return client;
+    },
+
+    deleteClient(clientId) {
+      this.state.clients = this.state.clients.filter((c) => c.id !== clientId);
+      this.notify();
+    },
+
+    saveDailyClosure(closureSummary) {
+      const entry = {
+        id: 'CL-' + Date.now().toString(36).toUpperCase(),
+        closedAt: new Date().toISOString(),
+        ...closureSummary
+      };
+      this.state.closures = this.state.closures || [];
+      this.state.closures.unshift(entry);
+      this.notify();
+      return entry;
+    },
+
+    exportTransactionsCSV() {
+      const headers = [
+        'ID',
+        'Fecha',
+        'Tipo',
+        'Cliente_Concepto',
+        'Destinatario_Detalle',
+        'Monto_Entrada',
+        'Moneda_Entrada',
+        'Comision_USD',
+        'Cuenta_Entrada',
+        'Cobrado',
+        'Ref_Entrada',
+        'Tasa_Cliente',
+        'Tasa_Costo',
+        'Monto_Salida',
+        'Moneda_Salida',
+        'Cuenta_Salida',
+        'Pagado',
+        'Ref_Salida',
+        'Ganancia_USD',
+        'Ganancia_VES',
+        'Estado',
+        'Notas'
+      ];
+
+      const escapeCsv = (val) => {
+        const str = val === null || val === undefined ? '' : String(val);
+        if (/[",\n]/.test(str)) {
+          return '"' + str.replace(/"/g, '""') + '"';
+        }
+        return str;
+      };
+
+      const rows = this.state.transactions.map((t) => {
+        const accIn = this.getAccount(t.accountInId);
+        const accOut = this.getAccount(t.accountOutId);
+        return [
+          t.id,
+          t.createdAt,
+          t.kind,
+          t.clientName,
+          t.recipientInfo,
+          t.amountIn,
+          t.currencyIn,
+          t.feeUsd || 0,
+          accIn ? accIn.name : '',
+          t.collected ? 'SI' : 'NO',
+          t.refIn,
+          t.sellRate,
+          t.costRate,
+          t.amountOut,
+          t.currencyOut,
+          accOut ? accOut.name : '',
+          t.paidOut ? 'SI' : 'NO',
+          t.refOut,
+          t.profitUsd,
+          t.profitVes,
+          t.status,
+          t.notes
+        ].map(escapeCsv).join(',');
+      });
+
+      return '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
+    }
+  };
+
+  window.RemesApp.Store = Store;
+})();

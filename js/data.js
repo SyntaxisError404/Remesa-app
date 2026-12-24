@@ -1,0 +1,34 @@
+/**
+ * RemesApp Contable — Estado Inicial Limpio (Sin datos de prueba)
+ */
+(function () {
+  window.RemesApp = window.RemesApp || {};
+
+  window.RemesApp.getDefaultState = function () {
+    return {
+      settings: {
+        businessName: 'VíaPay Control',
+        operatorName: 'OPERADOR',
+        operatorRole: 'Libro Mayor · USD / VES',
+        sellRate: 0.00,              // Se actualiza en vivo desde DolarApi (BCV)
+        costRate: 0.00,              // Se actualiza en vivo desde DolarApi (Paralelo)
+        autoRateMode: 'bcv_paralelo', // 'bcv_paralelo' | 'paralelo_spread' | 'manual'
+        autoSpreadPct: 5.0,
+        defaultFeeUsd: 0.00,
+        dailyGoalUsd: 150.00
+      },
+      marketRates: {
+        oficial: null,
+        oficialDate: null,
+        paralelo: null,
+        paraleloDate: null,
+        lastSyncAt: null,
+        status: 'idle'
+      },
+      accounts: [],
+      clients: [],
+      transactions: [],
+      closures: []
+    };
+  };
+})();
