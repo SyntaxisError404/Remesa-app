@@ -389,9 +389,24 @@
                   <span class="material-symbols-outlined text-brand-orange-text text-[18px]">account_balance</span>
                 </div>
                 <p id="metric-liquidity-ves" class="font-headline text-headline-md text-light-on-surface tabular-nums">
-                  0.00 Bs</p>
+                  0,00 Bs</p>
                 <span id="metric-liquidity-ves-eq"
-                  class="font-body text-body-sm text-light-on-surface-muted tabular-nums">≈ $0.00 USD a costo</span>
+                  class="font-body text-body-sm text-light-on-surface-muted tabular-nums">≈ $0,00 USD a costo</span>
+              </button>
+
+              <!-- Liquidez PEN (Soles) -->
+              <button type="button" data-nav="cuentas"
+                class="col-span-2 lg:col-span-1 bg-light-surface-card border border-light-outline hover:border-brand-orange rounded-lg p-gutter-md shadow-sm text-left flex items-center lg:flex-col lg:items-stretch justify-between gap-1 transition-colors">
+                <div class="flex flex-col gap-0.5">
+                  <div class="flex items-center justify-between w-full gap-2">
+                    <span class="font-label text-label-sm text-light-on-surface-muted">Caja Soles (PEN)</span>
+                    <span class="hidden lg:inline material-symbols-outlined text-success text-[18px]">payments</span>
+                  </div>
+                  <p id="metric-liquidity-pen" class="font-headline text-headline-md text-light-on-surface tabular-nums">
+                    S/ 0,00</p>
+                </div>
+                <span id="metric-liquidity-pen-eq"
+                  class="font-body text-body-sm text-light-on-surface-muted tabular-nums text-right lg:text-left">≈ $0,00 USD</span>
               </button>
 
               <!-- Cuentas por Cobrar / por Pagar -->
@@ -507,14 +522,24 @@
               class="lg:col-span-5 bg-light-surface-card border border-light-outline rounded-lg p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
               <header class="flex flex-wrap items-center justify-between gap-2">
                 <h2 id="calc-heading" class="font-title text-title-md text-light-on-surface">Simulador de margen</h2>
-                <button type="button" data-nav="cierre" id="calc-rate-badge"
-                  class="font-mono text-[11px] sm:text-[12px] text-brand-orange-text bg-brand-orange-tint px-2.5 py-1 rounded-full tabular-nums whitespace-nowrap hover:opacity-80">
-                  -- / -- Bs
-                </button>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <select id="calc-direction" aria-label="Monedas del simulador"
+                    class="bg-light-surface border border-light-outline rounded-full pl-3 pr-8 py-1 font-label text-[11px] text-light-on-surface whitespace-nowrap focus:border-brand-orange focus:ring-brand-orange">
+                    <option value="USD_TO_VES">USD → VES</option>
+                    <option value="PEN_TO_VES">PEN → VES</option>
+                    <option value="VES_TO_USD">VES → USD</option>
+                    <option value="USD_TO_PEN">USD → PEN</option>
+                    <option value="PEN_TO_USD">PEN → USD</option>
+                  </select>
+                  <button type="button" data-nav="cierre" id="calc-rate-badge"
+                    class="font-mono text-[11px] sm:text-[12px] text-brand-orange-text bg-brand-orange-tint px-2.5 py-1 rounded-full tabular-nums whitespace-nowrap hover:opacity-80">
+                    -- / -- Bs
+                  </button>
+                </div>
               </header>
 
               <div class="flex flex-col gap-gutter-sm">
-                <!-- Monto Cliente USD -->
+                <!-- Monto Cliente -->
                 <div
                   class="bg-light-surface border border-light-outline rounded-md p-gutter-md flex items-center justify-between gap-gutter-sm">
                   <div class="flex flex-col gap-0.5 flex-1 min-w-0">
@@ -525,53 +550,51 @@
                   </div>
                   <div
                     class="flex items-center gap-2 bg-light-surface-card border border-light-outline rounded-full px-3 py-1.5 shrink-0">
-                    <span class="w-2.5 h-2.5 rounded-full bg-info"></span>
-                    <span class="font-label text-label-md text-light-on-surface">USD</span>
+                    <span id="calc-dot-in" class="w-2.5 h-2.5 rounded-full bg-info"></span>
+                    <span id="calc-unit-in" class="font-label text-label-md text-light-on-surface">USD</span>
                   </div>
                 </div>
 
                 <!-- Tasas editables al vuelo para cotizar -->
                 <div class="grid grid-cols-2 gap-gutter-sm">
                   <div class="bg-light-surface border border-light-outline rounded-md px-3 py-2 flex flex-col">
-                    <label for="calc-sell-rate" class="font-label text-[11px] text-light-on-surface-muted">Tasa al
-                      cliente (VES)</label>
+                    <label id="calc-sell-rate-label" for="calc-sell-rate" class="font-label text-[11px] text-light-on-surface-muted truncate">Tasa al cliente (VES)</label>
                     <input id="calc-sell-rate" type="text" inputmode="decimal" data-money-input="2" value="0,00"
                       class="w-full bg-transparent border-0 p-0 font-mono text-mono-md text-light-on-surface tabular-nums focus:ring-0">
                   </div>
                   <div class="bg-light-surface border border-light-outline rounded-md px-3 py-2 flex flex-col">
-                    <label for="calc-cost-rate" class="font-label text-[11px] text-light-on-surface-muted">Costo
-                      reposición (VES)</label>
+                    <label id="calc-cost-rate-label" for="calc-cost-rate" class="font-label text-[11px] text-light-on-surface-muted truncate">Costo reposición (VES)</label>
                     <input id="calc-cost-rate" type="text" inputmode="decimal" data-money-input="2" value="0,00"
                       class="w-full bg-transparent border-0 p-0 font-mono text-mono-md text-light-on-surface tabular-nums focus:ring-0">
                   </div>
                 </div>
 
-                <!-- Monto a pagar VES -->
+                <!-- Monto a pagar -->
                 <div
                   class="bg-light-surface border border-light-outline rounded-md p-gutter-md flex items-center justify-between gap-gutter-sm">
                   <div class="flex flex-col gap-0.5 flex-1 min-w-0">
                     <span class="font-label text-label-sm text-light-on-surface-muted">Debes transferir en
                       destino</span>
                     <p id="calc-receive" class="font-headline text-headline-md text-light-on-surface tabular-nums">
-                      0.00</p>
+                      0,00</p>
                   </div>
                   <div
                     class="flex items-center gap-2 bg-light-surface-card border border-light-outline rounded-full px-3 py-1.5 shrink-0">
-                    <span class="w-2.5 h-2.5 rounded-full bg-brand-orange"></span>
-                    <span class="font-label text-label-md text-light-on-surface">VES</span>
+                    <span id="calc-dot-out" class="w-2.5 h-2.5 rounded-full bg-brand-orange"></span>
+                    <span id="calc-unit-out" class="font-label text-label-md text-light-on-surface">VES</span>
                   </div>
                 </div>
               </div>
 
               <!-- Ganancia Calculada -->
-              <div class="flex items-center justify-between pt-2 border-t border-light-outline">
-                <div class="flex flex-col">
+              <div class="flex items-center justify-between pt-2 border-t border-light-outline gap-2">
+                <div class="flex flex-col min-w-0">
                   <span class="font-body text-body-sm text-light-on-surface-muted">Tu ganancia neta:</span>
-                  <strong id="calc-profit-result" class="font-headline text-title-md text-success tabular-nums">$0.00
-                    USD (0.00 Bs)</strong>
+                  <strong id="calc-profit-result" class="font-headline text-title-md text-success tabular-nums">$0,00
+                    USD (0,00 Bs)</strong>
                 </div>
                 <button type="button" id="btn-calc-to-form"
-                  class="bg-brand-orange-tint hover:bg-brand-orange text-brand-orange-text hover:text-light-on-primary font-label text-label-md px-3.5 py-2 rounded-lg transition-colors">
+                  class="bg-brand-orange-tint hover:bg-brand-orange text-brand-orange-text hover:text-light-on-primary font-label text-label-md px-3.5 py-2 rounded-lg transition-colors whitespace-nowrap shrink-0">
                   Asentar esto →
                 </button>
               </div>
@@ -651,7 +674,10 @@
                 <select id="reg-direction"
                   class="bg-light-surface border border-light-outline rounded-full pl-3.5 pr-9 py-1.5 font-label text-label-sm text-light-on-surface whitespace-nowrap shrink-0 focus:border-brand-orange focus:ring-brand-orange">
                   <option value="USD_TO_VES">USD/USDT → VES</option>
+                  <option value="PEN_TO_VES">PEN (Soles) → VES</option>
                   <option value="VES_TO_USD">VES → USD/USDT</option>
+                  <option value="USD_TO_PEN">USD/USDT → PEN (Soles)</option>
+                  <option value="PEN_TO_USD">PEN (Soles) → USD/USDT</option>
                 </select>
               </div>
 
@@ -940,9 +966,19 @@
               <div class="flex items-center justify-between">
                 <h2 class="font-label text-label-md text-light-on-surface-muted">Cuentas en Bolívares (VES)</h2>
                 <span id="accounts-total-ves"
-                  class="font-mono text-mono-md text-brand-orange-text font-semibold tabular-nums">0.00 VES</span>
+                  class="font-mono text-mono-md text-brand-orange-text font-semibold tabular-nums">0,00 VES</span>
               </div>
               <div id="accounts-list-ves" class="flex flex-col gap-gutter-sm"></div>
+            </div>
+
+            <!-- Columna PEN (Soles) -->
+            <div class="flex flex-col gap-gutter-sm lg:col-span-2">
+              <div class="flex items-center justify-between">
+                <h2 class="font-label text-label-md text-light-on-surface-muted">Cuentas en Soles (PEN)</h2>
+                <span id="accounts-total-pen"
+                  class="font-mono text-mono-md text-success font-semibold tabular-nums">S/ 0,00 PEN</span>
+              </div>
+              <div id="accounts-list-pen" class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-sm"></div>
             </div>
           </div>
         </section>
@@ -1395,6 +1431,11 @@
               <option>Banco de Venezuela</option>
               <option>BBVA Provincial</option>
               <option>BNC</option>
+              <option>BCP Perú</option>
+              <option>Interbank</option>
+              <option>BBVA Perú</option>
+              <option>Scotiabank Perú</option>
+              <option>Yape / Plin</option>
               <option>Zelle / Otro</option>
             </select>
           </label>
@@ -1404,6 +1445,7 @@
               class="w-full bg-light-surface border border-light-outline rounded-md px-3 py-2.5 font-body text-body-md">
               <option>Pago Móvil</option>
               <option>Transferencia</option>
+              <option>Yape / Plin</option>
               <option>Efectivo</option>
               <option>Zelle / USDT</option>
             </select>
@@ -1456,6 +1498,7 @@
               class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-body text-body-md">
               <option value="USD">USD (Dólares)</option>
               <option value="USDT">USDT (Tether)</option>
+              <option value="PEN">PEN (Soles)</option>
               <option value="VES">VES (Bolívares)</option>
             </select>
           </label>
@@ -1687,9 +1730,9 @@
   </div>
 
   <!-- Scripts de la Aplicación (sin CORS en file://) -->
-  <script src="js/data.js?v=2"></script>
-  <script src="js/store.js?v=3"></script>
-  <script src="js/app.js?v=14"></script>
+  <script src="js/data.js?v=3"></script>
+  <script src="js/store.js?v=4"></script>
+  <script src="js/app.js?v=15"></script>
 </body>
 
 </html>

@@ -242,8 +242,15 @@
       accInp.inputMode = 'numeric';
       accInp.placeholder = 'Ej. 04145550192';
       accInp.value = accInp.value.replace(/\D/g, '').slice(0, 11);
+    } else if (method === 'Yape / Plin') {
+      accLbl.textContent = 'Celular Yape/Plin (9 dígitos)';
+      accInp.dataset.digitsOnly = '9';
+      accInp.maxLength = 9;
+      accInp.inputMode = 'numeric';
+      accInp.placeholder = 'Ej. 987654321';
+      accInp.value = accInp.value.replace(/\D/g, '').slice(0, 9);
     } else if (method === 'Transferencia') {
-      accLbl.textContent = 'Nro. Cuenta (20 dígitos)';
+      accLbl.textContent = 'Nro. Cuenta (hasta 20 dígitos)';
       accInp.dataset.digitsOnly = '20';
       accInp.maxLength = 20;
       accInp.inputMode = 'numeric';
@@ -263,8 +270,56 @@
     if (currency === 'VES') {
       return `${fmtNum(val)} VES`;
     }
+    if (currency === 'PEN') {
+      const sign = val < 0 ? '-' : '';
+      return `${sign}S/ ${fmtNum(Math.abs(val))} PEN`;
+    }
     const prefix = val < 0 ? '-$' : '$';
     return `${prefix}${fmtNum(Math.abs(val))} ${currency || 'USD'}`;
+  }
+
+  function getPairMeta(direction) {
+    const { settings, marketRates: mr = {} } = Store.state;
+    const vesSell = Number(settings.sellRate) || Number(mr.oficial) || 0;
+    const vesCost = Number(settings.costRate) || Number(mr.binance) || Number(mr.paralelo) || 0;
+    const penBid = Number(mr.penBid) || 3.48;
+    const penAsk = Number(mr.penAsk) || 3.50;
+    const penVesCost = Number(mr.penVesCost) || (penAsk > 0 && vesCost > 0 ? vesCost / penAsk : 0);
+    const penVesBcv = Number(mr.penVesBcv) || (penAsk > 0 && vesSell > 0 ? vesSell / penAsk : 0);
+
+    const map = {
+      USD_TO_VES: {
+        inUnit: 'USD', inRegUnit: 'USD/USDT', outUnit: 'VES',
+        inFilter: 'USD_GROUP', outFilter: 'VES',
+        sellLabel: 'Tasa al cliente (VES/USD)', costLabel: 'Costo reposición (VES/USD)',
+        defaultSell: vesSell, defaultCost: vesCost
+      },
+      PEN_TO_VES: {
+        inUnit: 'PEN', inRegUnit: 'PEN (Soles)', outUnit: 'VES',
+        inFilter: 'PEN', outFilter: 'VES',
+        sellLabel: 'Tasa al cliente (VES/PEN)', costLabel: 'Costo reposición (VES/PEN)',
+        defaultSell: penVesBcv, defaultCost: penVesCost
+      },
+      VES_TO_USD: {
+        inUnit: 'VES', inRegUnit: 'VES', outUnit: 'USD',
+        inFilter: 'VES', outFilter: 'USD_GROUP',
+        sellLabel: 'Tasa al cliente (VES/USD)', costLabel: 'Costo reposición (VES/USD)',
+        defaultSell: vesCost, defaultCost: vesSell
+      },
+      USD_TO_PEN: {
+        inUnit: 'USD', inRegUnit: 'USD/USDT', outUnit: 'PEN',
+        inFilter: 'USD_GROUP', outFilter: 'PEN',
+        sellLabel: 'Tasa al cliente (PEN/USD)', costLabel: 'Costo reposición (PEN/USD)',
+        defaultSell: penBid, defaultCost: penAsk
+      },
+      PEN_TO_USD: {
+        inUnit: 'PEN', inRegUnit: 'PEN (Soles)', outUnit: 'USD',
+        inFilter: 'PEN', outFilter: 'USD_GROUP',
+        sellLabel: 'Tasa al cliente (PEN/USD)', costLabel: 'Costo reposición (PEN/USD)',
+        defaultSell: penAsk, defaultCost: penBid
+      }
+    };
+    return map[direction] || map.USD_TO_VES;
   }
 
   function fmtSignedUsd(amount) {
@@ -508,13 +563,17 @@
       const { settings } = Store.state;
 
       if (settings.autoRateMode !== 'manual') {
-        setMoneyInput(document.getElementById('calc-sell-rate'), settings.sellRate);
-        setMoneyInput(document.getElementById('calc-cost-rate'), settings.costRate);
+        const calcDir = document.getElementById('calc-direction')?.value || 'USD_TO_VES';
+        const calcMeta = getPairMeta(calcDir);
+        setMoneyInput(document.getElementById('calc-sell-rate'), calcMeta.defaultSell);
+        setMoneyInput(document.getElementById('calc-cost-rate'), calcMeta.defaultCost);
         updateDashboardCalculator();
 
         if (UIState.currentView !== 'registrar' || UIState.regStep === 1) {
-          setMoneyInput(document.getElementById('reg-sell-rate'), settings.sellRate);
-          setMoneyInput(document.getElementById('reg-cost-rate'), settings.costRate);
+          const regDir = document.getElementById('reg-direction')?.value || 'USD_TO_VES';
+          const regMeta = getPairMeta(regDir);
+          setMoneyInput(document.getElementById('reg-sell-rate'), regMeta.defaultSell);
+          setMoneyInput(document.getElementById('reg-cost-rate'), regMeta.defaultCost);
           updateRegisterCalculation();
         }
 
@@ -558,17 +617,23 @@
     document.getElementById('metric-liquidity-usd').textContent = `$${fmtNum(metrics.totalUsdLiquidity)}`;
     document.getElementById('metric-liquidity-ves').textContent = `${fmtNum(metrics.totalVesLiquidity)} Bs`;
     document.getElementById('metric-liquidity-ves-eq').textContent = `≈ $${fmtNum(metrics.vesInUsdEquivalent)} USD a costo`;
+    document.getElementById('metric-liquidity-pen').textContent = `S/ ${fmtNum(metrics.totalPenLiquidity)}`;
+    document.getElementById('metric-liquidity-pen-eq').textContent = `≈ $${fmtNum(metrics.penInUsdEquivalent)} USD`;
 
     const recText = metrics.receivableUsd > 0
       ? `$${fmtNum(metrics.receivableUsd)} USD`
-      : metrics.receivableVes > 0
-        ? `${fmtNum(metrics.receivableVes)} VES`
-        : '$0.00 USD';
+      : metrics.receivablePen > 0
+        ? `S/ ${fmtNum(metrics.receivablePen)} PEN`
+        : metrics.receivableVes > 0
+          ? `${fmtNum(metrics.receivableVes)} VES`
+          : '$0,00 USD';
     const payText = metrics.payableVes > 0
       ? `${fmtNum(metrics.payableVes)} VES`
-      : metrics.payableUsd > 0
-        ? `$${fmtNum(metrics.payableUsd)} USD`
-        : '0.00 VES';
+      : metrics.payablePen > 0
+        ? `S/ ${fmtNum(metrics.payablePen)} PEN`
+        : metrics.payableUsd > 0
+          ? `$${fmtNum(metrics.payableUsd)} USD`
+          : '0,00 VES';
 
     document.getElementById('metric-receivable').textContent = recText;
     document.getElementById('metric-payable').textContent = payText;
@@ -614,7 +679,7 @@
         : `-${fmtCurrency(tx.amountOut, tx.currencyOut)}`;
       subRoute = `${fmtDateTime(tx.createdAt)} · #${escapeHtml(tx.id)}`;
     } else {
-      const inTotal = tx.currencyIn === 'VES' ? tx.amountIn : tx.amountIn + (tx.feeUsd || 0);
+      const inTotal = (tx.currencyIn === 'VES' || tx.currencyIn === 'PEN') ? tx.amountIn : tx.amountIn + (tx.feeUsd || 0);
       primaryAmount = fmtCurrency(inTotal, tx.currencyIn);
       const outName = accOut ? accOut.name.split(' ')[0] : tx.currencyOut;
       subRoute = `${fmtDateTime(tx.createdAt)} · Sale ${fmtNum(tx.amountOut)} ${tx.currencyOut} (${escapeHtml(outName)})`;
@@ -645,13 +710,31 @@
   }
 
   // ---- Simulador de Margen en Dashboard ----
+  function syncDashboardCalculatorUI() {
+    const dir = document.getElementById('calc-direction')?.value || 'USD_TO_VES';
+    const meta = getPairMeta(dir);
+    document.getElementById('calc-unit-in').textContent = meta.inUnit;
+    document.getElementById('calc-unit-out').textContent = meta.outUnit;
+    document.getElementById('calc-sell-rate-label').textContent = meta.sellLabel;
+    document.getElementById('calc-cost-rate-label').textContent = meta.costLabel;
+
+    const colorMap = { USD: 'bg-info', PEN: 'bg-success', VES: 'bg-brand-orange' };
+    document.getElementById('calc-dot-in').className = `w-2.5 h-2.5 rounded-full ${colorMap[meta.inUnit] || 'bg-info'}`;
+    document.getElementById('calc-dot-out').className = `w-2.5 h-2.5 rounded-full ${colorMap[meta.outUnit] || 'bg-brand-orange'}`;
+
+    setMoneyInput(document.getElementById('calc-sell-rate'), meta.defaultSell);
+    setMoneyInput(document.getElementById('calc-cost-rate'), meta.defaultCost);
+    updateDashboardCalculator();
+  }
+
   function updateDashboardCalculator() {
+    const direction = document.getElementById('calc-direction')?.value || 'USD_TO_VES';
     const amount = parseMoney(document.getElementById('calc-send').value);
     const sellRate = parseMoney(document.getElementById('calc-sell-rate').value);
     const costRate = parseMoney(document.getElementById('calc-cost-rate').value);
 
     const res = Store.calculateRemittance({
-      direction: 'USD_TO_VES',
+      direction,
       amountIn: amount,
       feeUsd: Store.state.settings.defaultFeeUsd || 0,
       sellRate,
@@ -661,7 +744,8 @@
     document.getElementById('calc-receive').textContent = fmtNum(res.amountOut);
     const profitEl = document.getElementById('calc-profit-result');
     const sign = res.profitUsd >= 0 ? '+' : '-';
-    profitEl.textContent = `${sign}$${fmtNum(Math.abs(res.profitUsd))} USD (${sign}${fmtNum(Math.abs(res.profitVes))} Bs)`;
+    const penExtra = res.profitPen !== undefined ? ` / S/ ${fmtNum(Math.abs(res.profitPen))}` : '';
+    profitEl.textContent = `${sign}$${fmtNum(Math.abs(res.profitUsd))} USD (${sign}${fmtNum(Math.abs(res.profitVes))} Bs${penExtra})`;
     profitEl.className = `font-headline text-title-md tabular-nums ${res.profitUsd >= 0 ? 'text-success' : 'text-error'}`;
   }
 
@@ -675,10 +759,12 @@
 
   function initRegisterForm(prefill = {}) {
     const { settings } = Store.state;
-    document.getElementById('reg-direction').value = prefill.direction || 'USD_TO_VES';
+    const dir = prefill.direction || 'USD_TO_VES';
+    const meta = getPairMeta(dir);
+    document.getElementById('reg-direction').value = dir;
     setMoneyInput(document.getElementById('reg-amount-in'), prefill.amountIn !== undefined && prefill.amountIn > 0 ? prefill.amountIn : 0);
-    setMoneyInput(document.getElementById('reg-sell-rate'), prefill.sellRate !== undefined ? prefill.sellRate : settings.sellRate);
-    setMoneyInput(document.getElementById('reg-cost-rate'), prefill.costRate !== undefined ? prefill.costRate : settings.costRate);
+    setMoneyInput(document.getElementById('reg-sell-rate'), prefill.sellRate !== undefined ? prefill.sellRate : meta.defaultSell);
+    setMoneyInput(document.getElementById('reg-cost-rate'), prefill.costRate !== undefined ? prefill.costRate : meta.defaultCost);
     setMoneyInput(document.getElementById('reg-fee-usd'), prefill.feeUsd !== undefined ? prefill.feeUsd : (settings.defaultFeeUsd || 0));
 
     UIState.selectedClientId = prefill.clientId || null;
@@ -707,18 +793,21 @@
 
   function syncRegisterAccountOptions() {
     const dir = document.getElementById('reg-direction').value;
+    const meta = getPairMeta(dir);
     const inSelect = document.getElementById('reg-account-in');
     const outSelect = document.getElementById('reg-account-out');
     const prevIn = inSelect.value;
     const prevOut = outSelect.value;
 
+    const matchGroup = (acc, grp) => {
+      if (grp === 'VES') return acc.currency === 'VES';
+      if (grp === 'PEN') return acc.currency === 'PEN';
+      return acc.currency === 'USD' || acc.currency === 'USDT';
+    };
+
     const accounts = Store.state.accounts;
-    const inAccounts = dir === 'USD_TO_VES'
-      ? accounts.filter((a) => a.currency !== 'VES')
-      : accounts.filter((a) => a.currency === 'VES');
-    const outAccounts = dir === 'USD_TO_VES'
-      ? accounts.filter((a) => a.currency === 'VES')
-      : accounts.filter((a) => a.currency !== 'VES');
+    const inAccounts = accounts.filter((a) => matchGroup(a, meta.inFilter));
+    const outAccounts = accounts.filter((a) => matchGroup(a, meta.outFilter));
 
     const listIn = inAccounts.length ? inAccounts : accounts;
     const listOut = outAccounts.length ? outAccounts : accounts;
@@ -740,20 +829,19 @@
 
   function updateRegisterCalculation() {
     const direction = document.getElementById('reg-direction').value;
+    const meta = getPairMeta(direction);
     const amountIn = parseMoney(document.getElementById('reg-amount-in').value);
     const sellRate = parseMoney(document.getElementById('reg-sell-rate').value);
     const costRate = parseMoney(document.getElementById('reg-cost-rate').value);
     const feeUsd = parseMoney(document.getElementById('reg-fee-usd').value);
 
-    document.getElementById('reg-unit-in').textContent = direction === 'USD_TO_VES' ? 'USD/USDT' : 'VES';
-    document.getElementById('reg-unit-out').textContent = direction === 'USD_TO_VES' ? 'VES' : 'USD';
+    document.getElementById('reg-unit-in').textContent = meta.inRegUnit;
+    document.getElementById('reg-unit-out').textContent = meta.outUnit;
 
     const calc = Store.calculateRemittance({ direction, amountIn, feeUsd, sellRate, costRate });
 
     document.getElementById('reg-amount-out').textContent = fmtNum(calc.amountOut);
-    document.getElementById('reg-total-client').textContent = direction === 'USD_TO_VES'
-      ? `$${fmtNum(calc.totalClientPays)} USD`
-      : `${fmtNum(calc.totalClientPays)} VES`;
+    document.getElementById('reg-total-client').textContent = fmtCurrency(calc.totalClientPays, meta.inUnit);
 
     const sign = calc.profitUsd >= 0 ? '+' : '-';
     const profEl = document.getElementById('reg-profit-preview');
@@ -762,7 +850,6 @@
 
     document.getElementById('reg-live-margin-badge').textContent = `Margen: ${calc.marginPct >= 0 ? '+' : ''}${calc.marginPct}%`;
 
-    // Revisar saldo disponible en cuenta de salida
     const accOut = Store.getAccount(document.getElementById('reg-account-out').value);
     const paidOut = document.getElementById('reg-paid-out').checked;
     const warnEl = document.getElementById('reg-balance-warning');
@@ -772,7 +859,6 @@
       warnEl.hidden = true;
     }
 
-    // Actualizar tarjeta resumen del paso 4
     const clientName = document.getElementById('reg-client-name').value.trim() || 'Cliente sin especificar';
     const collected = document.getElementById('reg-collected').checked;
     const accIn = Store.getAccount(document.getElementById('reg-account-in').value);
@@ -791,9 +877,9 @@
     badge.textContent = stObj.text;
     badge.className = `${stObj.cls} font-label text-label-sm px-2.5 py-0.5 rounded-full`;
 
-    const inCurr = accIn ? accIn.currency : (direction === 'USD_TO_VES' ? 'USD' : 'VES');
-    const outCurr = accOut ? accOut.currency : (direction === 'USD_TO_VES' ? 'VES' : 'USD');
-    const inAmt = direction === 'USD_TO_VES' ? calc.totalClientPays : amountIn;
+    const inCurr = accIn ? accIn.currency : meta.inUnit;
+    const outCurr = accOut ? accOut.currency : meta.outUnit;
+    const inAmt = (direction === 'USD_TO_VES' || direction === 'USD_TO_PEN') ? calc.totalClientPays : amountIn;
 
     document.getElementById('reg-summary-amounts').textContent =
       `${fmtCurrency(inAmt, inCurr)} → ${fmtCurrency(calc.amountOut, outCurr)}`;
@@ -898,9 +984,11 @@
   function renderAccountsView(metrics) {
     document.getElementById('accounts-total-usd').textContent = `$${fmtNum(metrics.totalUsdLiquidity)} USD`;
     document.getElementById('accounts-total-ves').textContent = `${fmtNum(metrics.totalVesLiquidity)} VES`;
+    document.getElementById('accounts-total-pen').textContent = `S/ ${fmtNum(metrics.totalPenLiquidity)} PEN`;
 
-    const usdAccounts = Store.state.accounts.filter((a) => a.currency !== 'VES');
+    const usdAccounts = Store.state.accounts.filter((a) => a.currency === 'USD' || a.currency === 'USDT');
     const vesAccounts = Store.state.accounts.filter((a) => a.currency === 'VES');
+    const penAccounts = Store.state.accounts.filter((a) => a.currency === 'PEN');
 
     const renderAccCard = (acc) => {
       const isNeg = acc.balance < 0;
@@ -908,7 +996,9 @@
         ? 'bg-brand-orange-tint text-brand-orange-text'
         : acc.currency === 'USDT'
           ? 'bg-warning-bg text-warning'
-          : 'bg-info-bg text-info';
+          : acc.currency === 'PEN'
+            ? 'bg-success-bg text-success'
+            : 'bg-info-bg text-info';
 
       return `
         <article class="bg-light-surface-card border border-light-outline rounded-lg p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
@@ -951,6 +1041,13 @@
            <button type="button" data-open-new-acc="VES" class="font-label text-label-sm text-brand-orange-text bg-brand-orange-tint px-3 py-1.5 rounded-full hover:bg-brand-orange hover:text-light-on-primary transition-colors">+ Agregar banco VES</button>
          </div>`;
 
+    document.getElementById('accounts-list-pen').innerHTML = penAccounts.length
+      ? penAccounts.map(renderAccCard).join('')
+      : `<div class="col-span-full bg-light-surface-card border border-dashed border-light-outline rounded-lg p-gutter-lg text-center flex flex-col items-center gap-2">
+           <span class="font-body text-body-sm text-light-on-surface-muted">Sin cuentas en Soles (PEN) todavía (ej. Yape, Plin, BCP, Interbank).</span>
+           <button type="button" data-open-new-acc="PEN" class="font-label text-label-sm text-brand-orange-text bg-brand-orange-tint px-3 py-1.5 rounded-full hover:bg-brand-orange hover:text-light-on-primary transition-colors">+ Agregar cuenta Soles (PEN)</button>
+         </div>`;
+
     // Cuentas por Cobrar y Por Pagar
     const activeTxs = Store.state.transactions.filter((t) => t.kind === 'remesa' && t.status !== 'anulado');
     const receivables = activeTxs.filter((t) => !t.collected);
@@ -961,7 +1058,7 @@
       recEl.innerHTML = `<div class="bg-light-surface-card border border-light-outline rounded-lg p-gutter-lg text-body-sm text-light-on-surface-muted">Excelente: ningún cliente tiene pagos pendientes por cobrar.</div>`;
     } else {
       recEl.innerHTML = receivables.map((tx) => {
-        const dueAmt = tx.currencyIn === 'VES' ? tx.amountIn : tx.amountIn + (tx.feeUsd || 0);
+        const dueAmt = (tx.currencyIn === 'VES' || tx.currencyIn === 'PEN') ? tx.amountIn : tx.amountIn + (tx.feeUsd || 0);
         return `
           <article class="bg-light-surface-card border border-light-outline rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
             <div class="flex items-start justify-between gap-2">
@@ -1168,7 +1265,7 @@
     const accOut = Store.getAccount(tx.accountOutId);
     const bizName = Store.state.settings.businessName;
 
-    const totalClientPaid = tx.kind === 'remesa' && tx.currencyIn !== 'VES'
+    const totalClientPaid = tx.kind === 'remesa' && tx.currencyIn !== 'VES' && tx.currencyIn !== 'PEN'
       ? tx.amountIn + (tx.feeUsd || 0)
       : tx.amountIn;
 
@@ -1593,23 +1690,24 @@
     document.getElementById('settle-ref').value = '';
 
     const sel = document.getElementById('settle-account');
+    const filterByCurr = (a, c) => {
+      if (c === 'VES') return a.currency === 'VES';
+      if (c === 'PEN') return a.currency === 'PEN';
+      return a.currency === 'USD' || a.currency === 'USDT';
+    };
     if (mode === 'collect') {
-      const amt = tx.currencyIn === 'VES' ? tx.amountIn : tx.amountIn + (tx.feeUsd || 0);
+      const amt = (tx.currencyIn === 'VES' || tx.currencyIn === 'PEN') ? tx.amountIn : tx.amountIn + (tx.feeUsd || 0);
       document.getElementById('settle-title').textContent = 'Registrar cobro de cliente';
       document.getElementById('settle-desc').textContent =
         `Confirmar entrada de ${fmtCurrency(amt, tx.currencyIn)} de ${tx.clientName} (#${tx.id}).`;
-      const accs = Store.state.accounts.filter((a) =>
-        tx.currencyIn === 'VES' ? a.currency === 'VES' : a.currency !== 'VES'
-      );
+      const accs = Store.state.accounts.filter((a) => filterByCurr(a, tx.currencyIn));
       sel.innerHTML = accs.map((a) => `<option value="${a.id}">${escapeHtml(a.name)} (${fmtCurrency(a.balance, a.currency)})</option>`).join('');
       sel.value = tx.accountInId;
     } else {
       document.getElementById('settle-title').textContent = 'Confirmar pago en destino';
       document.getElementById('settle-desc').textContent =
         `Descontar ${fmtCurrency(tx.amountOut, tx.currencyOut)} pagados a ${tx.recipientInfo} (#${tx.id}).`;
-      const accs = Store.state.accounts.filter((a) =>
-        tx.currencyOut === 'VES' ? a.currency === 'VES' : a.currency !== 'VES'
-      );
+      const accs = Store.state.accounts.filter((a) => filterByCurr(a, tx.currencyOut));
       sel.innerHTML = accs.map((a) => `<option value="${a.id}">${escapeHtml(a.name)} (${fmtCurrency(a.balance, a.currency)})</option>`).join('');
       sel.value = tx.accountOutId;
     }
@@ -2098,17 +2196,19 @@
     });
 
     // Simulador de Dashboard
+    document.getElementById('calc-direction')?.addEventListener('change', syncDashboardCalculatorUI);
     ['calc-send', 'calc-sell-rate', 'calc-cost-rate'].forEach((id) => {
       document.getElementById(id)?.addEventListener('input', updateDashboardCalculator);
     });
 
     document.getElementById('btn-calc-to-form')?.addEventListener('click', () => {
-      const amountIn = parseMoney(document.getElementById('calc-send').value) || 250;
+      const direction = document.getElementById('calc-direction')?.value || 'USD_TO_VES';
+      const amountIn = parseMoney(document.getElementById('calc-send').value) || 100;
       const sellRate = parseMoney(document.getElementById('calc-sell-rate').value) || Store.state.settings.sellRate;
       const costRate = parseMoney(document.getElementById('calc-cost-rate').value) || Store.state.settings.costRate;
       navigateTo('registrar', {
         resetForm: true,
-        prefill: { direction: 'USD_TO_VES', amountIn, sellRate, costRate },
+        prefill: { direction, amountIn, sellRate, costRate },
         step: 2
       });
     });
@@ -2123,6 +2223,10 @@
 
     // Flujo de registro de remesa
     document.getElementById('reg-direction')?.addEventListener('change', () => {
+      const dir = document.getElementById('reg-direction').value;
+      const meta = getPairMeta(dir);
+      setMoneyInput(document.getElementById('reg-sell-rate'), meta.defaultSell);
+      setMoneyInput(document.getElementById('reg-cost-rate'), meta.defaultCost);
       syncRegisterAccountOptions();
       updateRegisterCalculation();
     });
@@ -2203,8 +2307,13 @@
         document.getElementById('cli-account')?.focus();
         return;
       }
-      if (methodVal === 'Transferencia' && accountVal.length !== 20) {
-        showToast('El número de cuenta bancaria debe tener 20 dígitos.');
+      if (methodVal === 'Yape / Plin' && accountVal.length !== 9) {
+        showToast('El celular de Yape/Plin debe tener 9 dígitos.');
+        document.getElementById('cli-account')?.focus();
+        return;
+      }
+      if (methodVal === 'Transferencia' && accountVal.length < 13) {
+        showToast('El número de cuenta debe tener entre 13 y 20 dígitos.');
         document.getElementById('cli-account')?.focus();
         return;
       }
@@ -2261,6 +2370,10 @@
           el.textContent = `Tasa: ${fmtNum(inVal / outVal)} VES/${accOut.currency}`;
         } else if (accOut.currency === 'VES' && accIn.currency !== 'VES') {
           el.textContent = `Tasa: ${fmtNum(outVal / inVal)} VES/${accIn.currency}`;
+        } else if (accIn.currency === 'PEN' && accOut.currency !== 'PEN') {
+          el.textContent = `Tasa: ${fmtNum(inVal / outVal)} PEN/${accOut.currency}`;
+        } else if (accOut.currency === 'PEN' && accIn.currency !== 'PEN') {
+          el.textContent = `Tasa: ${fmtNum(outVal / inVal)} PEN/${accIn.currency}`;
         } else {
           el.textContent = 'Traspaso misma divisa';
         }
