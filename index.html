@@ -568,12 +568,12 @@
                 <div class="grid grid-cols-2 gap-gutter-sm">
                   <div class="bg-light-surface border border-light-outline rounded-md px-3 py-2 flex flex-col">
                     <label id="calc-sell-rate-label" for="calc-sell-rate" class="font-label text-[11px] text-light-on-surface-muted truncate">Tasa al cliente (VES)</label>
-                    <input id="calc-sell-rate" type="text" inputmode="decimal" data-money-input="2" value="0,00" placeholder="0,00"
+                    <input id="calc-sell-rate" type="text" inputmode="decimal" data-money-input="2" data-max-int="6" value="0,00" placeholder="0,00"
                       class="w-full bg-transparent border-0 p-0 font-mono text-mono-md text-light-on-surface tabular-nums focus:ring-0">
                   </div>
                   <div class="bg-light-surface border border-light-outline rounded-md px-3 py-2 flex flex-col">
                     <label id="calc-cost-rate-label" for="calc-cost-rate" class="font-label text-[11px] text-light-on-surface-muted truncate">Costo reposición (VES)</label>
-                    <input id="calc-cost-rate" type="text" inputmode="decimal" data-money-input="2" value="0,00" placeholder="0,00"
+                    <input id="calc-cost-rate" type="text" inputmode="decimal" data-money-input="2" data-max-int="6" value="0,00" placeholder="0,00"
                       class="w-full bg-transparent border-0 p-0 font-mono text-mono-md text-light-on-surface tabular-nums focus:ring-0">
                   </div>
                 </div>
@@ -715,17 +715,17 @@
                 <div class="grid grid-cols-3 gap-gutter-sm">
                   <label class="bg-light-surface border border-light-outline rounded-md p-2.5 flex flex-col gap-0.5">
                     <span id="reg-sell-rate-label" class="font-label text-[11px] text-light-on-surface-muted truncate">Tasa Cliente</span>
-                    <input id="reg-sell-rate" type="text" inputmode="decimal" data-money-input="2" value="0,00" placeholder="0,00" required
+                    <input id="reg-sell-rate" type="text" inputmode="decimal" data-money-input="2" data-max-int="6" value="0,00" placeholder="0,00" required
                       class="w-full bg-transparent border-0 p-0 font-mono text-mono-md text-light-on-surface tabular-nums focus:ring-0">
                   </label>
                   <label class="bg-light-surface border border-light-outline rounded-md p-2.5 flex flex-col gap-0.5">
                     <span id="reg-cost-rate-label" class="font-label text-[11px] text-light-on-surface-muted truncate">Tasa Costo</span>
-                    <input id="reg-cost-rate" type="text" inputmode="decimal" data-money-input="2" value="0,00" placeholder="0,00" required
+                    <input id="reg-cost-rate" type="text" inputmode="decimal" data-money-input="2" data-max-int="6" value="0,00" placeholder="0,00" required
                       class="w-full bg-transparent border-0 p-0 font-mono text-mono-md text-light-on-surface tabular-nums focus:ring-0">
                   </label>
                   <label class="bg-light-surface border border-light-outline rounded-md p-2.5 flex flex-col gap-0.5">
                     <span class="font-label text-[11px] text-light-on-surface-muted">Comisión ($)</span>
-                    <input id="reg-fee-usd" type="text" inputmode="decimal" data-money-input="2" value="0,00" placeholder="0,00"
+                    <input id="reg-fee-usd" type="text" inputmode="decimal" data-money-input="2" data-max-int="6" value="0,00" placeholder="0,00"
                       class="w-full bg-transparent border-0 p-0 font-mono text-mono-md text-light-on-surface tabular-nums focus:ring-0">
                   </label>
                 </div>
@@ -1206,12 +1206,12 @@
               <div class="grid grid-cols-2 gap-3">
                 <label class="flex flex-col gap-1 min-w-0">
                   <span class="font-label text-label-sm text-light-on-surface-muted truncate">Tasa Cliente (Bs)</span>
-                  <input id="set-sell-rate" type="text" inputmode="decimal" data-money-input="2" value="0,00" required
+                  <input id="set-sell-rate" type="text" inputmode="decimal" data-money-input="2" data-max-int="6" value="0,00" required
                     class="w-full bg-light-surface border border-light-outline rounded-lg px-3 py-2.5 font-mono text-mono-md text-light-on-surface tabular-nums focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
                 </label>
                 <label class="flex flex-col gap-1 min-w-0">
                   <span class="font-label text-label-sm text-light-on-surface-muted truncate">Costo USDT (Bs)</span>
-                  <input id="set-cost-rate" type="text" inputmode="decimal" data-money-input="2" value="0,00" required
+                  <input id="set-cost-rate" type="text" inputmode="decimal" data-money-input="2" data-max-int="6" value="0,00" required
                     class="w-full bg-light-surface border border-light-outline rounded-lg px-3 py-2.5 font-mono text-mono-md text-light-on-surface tabular-nums focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
                 </label>
               </div>
@@ -1219,12 +1219,12 @@
               <div class="grid grid-cols-2 gap-3">
                 <label class="flex flex-col gap-1 min-w-0">
                   <span class="font-label text-label-sm text-light-on-surface-muted truncate">Comisión fija ($)</span>
-                  <input id="set-default-fee" type="text" inputmode="decimal" data-money-input="2" value="0,00"
+                  <input id="set-default-fee" type="text" inputmode="decimal" data-money-input="2" data-max-int="6" value="0,00"
                     class="w-full bg-light-surface border border-light-outline rounded-lg px-3 py-2.5 font-mono text-mono-md text-light-on-surface tabular-nums focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
                 </label>
                 <label class="flex flex-col gap-1 min-w-0">
                   <span class="font-label text-label-sm text-light-on-surface-muted truncate">Meta diaria ($)</span>
-                  <input id="set-daily-goal" type="text" inputmode="decimal" data-money-input="2" value="150,00"
+                  <input id="set-daily-goal" type="text" inputmode="decimal" data-money-input="2" data-max-int="6" value="150,00"
                     class="w-full bg-light-surface border border-light-outline rounded-lg px-3 py-2.5 font-mono text-mono-md text-light-on-surface tabular-nums focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
                 </label>
               </div>
@@ -1778,7 +1778,7 @@
   <!-- Scripts de la Aplicación (sin CORS en file://) -->
   <script src="js/data.js?v=4"></script>
   <script src="js/store.js?v=6"></script>
-  <script src="js/app.js?v=21"></script>
+  <script src="js/app.js?v=22"></script>
 </body>
 
 </html>

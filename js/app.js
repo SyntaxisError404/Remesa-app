@@ -78,13 +78,15 @@
 
   function setupMoneyInputs() {
     let justFocusedZero = null;
+    const getMaxIntDigits = (el) => parseInt(el.dataset.maxInt, 10) || 9;
 
     const enterDecimals = (el) => {
+      const maxInt = getMaxIntDigits(el);
       const val = el.value || '';
       const cIdx = val.indexOf(',');
       const before = cIdx >= 0 ? val.slice(0, cIdx) : val;
       const after = cIdx >= 0 ? val.slice(cIdx + 1).replace(/\D/g, '').slice(0, 2) : '';
-      const intDigits = before.replace(/\D/g, '').replace(/^0+(?=\d)/, '') || '0';
+      const intDigits = (before.replace(/\D/g, '').replace(/^0+(?=\d)/, '') || '0').slice(0, maxInt);
       const intFmt = intDigits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
       const decKeep = after === '00' ? '' : after;
       el.value = `${intFmt},${decKeep}`;
@@ -150,16 +152,26 @@
       }
 
       if (/^\d$/.test(e.key)) {
+        const maxInt = getMaxIntDigits(el);
         const commaIdx = el.value.indexOf(',');
         const selStart = el.selectionStart ?? 0;
         const selEnd = el.selectionEnd ?? 0;
-        if (commaIdx >= 0 && selStart > commaIdx && selStart === selEnd) {
-          const afterDigits = el.value.slice(commaIdx + 1).replace(/\D/g, '');
-          if (el.dataset.inDecimals !== '1' && afterDigits === '00') {
-            enterDecimals(el);
-          } else if (afterDigits.length >= 2) {
-            e.preventDefault();
-            return;
+        if (selStart === selEnd) {
+          if (commaIdx >= 0 && selStart > commaIdx) {
+            const afterDigits = el.value.slice(commaIdx + 1).replace(/\D/g, '');
+            if (el.dataset.inDecimals !== '1' && afterDigits === '00') {
+              enterDecimals(el);
+            } else if (afterDigits.length >= 2) {
+              e.preventDefault();
+              return;
+            }
+          } else {
+            const beforeStr = commaIdx >= 0 ? el.value.slice(0, commaIdx) : el.value;
+            const beforeDigits = beforeStr.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+            if (beforeDigits !== '0' && beforeDigits.length >= maxInt) {
+              e.preventDefault();
+              return;
+            }
           }
         }
         return;
@@ -185,9 +197,10 @@
         return;
       }
 
+      const maxInt = getMaxIntDigits(el);
       const commaIdx = raw.indexOf(',');
       if (commaIdx === -1) {
-        const intDigits = raw.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+        const intDigits = raw.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, maxInt);
         el.dataset.inDecimals = '0';
         if (!intDigits) {
           el.value = ',00';
@@ -206,7 +219,7 @@
 
       if (editingDecimals) {
         el.dataset.inDecimals = '1';
-        const intDigits = before.replace(/\D/g, '').replace(/^0+(?=\d)/, '') || '0';
+        const intDigits = (before.replace(/\D/g, '').replace(/^0+(?=\d)/, '') || '0').slice(0, maxInt);
         const decDigits = after.replace(/\D/g, '').slice(0, 2);
         const intFmt = intDigits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
         el.value = `${intFmt},${decDigits}`;
@@ -228,7 +241,7 @@
         return;
       }
 
-      const intDigits = before.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+      const intDigits = before.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, maxInt);
       const decDigits = (after.replace(/\D/g, '') + '00').slice(0, 2);
       const intFmt = intDigits ? intDigits.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
       el.value = `${intFmt},${decDigits}`;
