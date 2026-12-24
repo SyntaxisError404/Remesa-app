@@ -4,7 +4,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>REMESASTORRES — Libro Contable de Remesas</title>
+  <title>REMESAS TORRES — Libro Contable de Remesas</title>
+  <link rel="icon" type="image/png" href="assets/logo.png">
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config">
     /** @type {import('tailwindcss').Config} */
@@ -107,14 +108,11 @@
       <!-- Cabecera de Marca Oscura -->
       <div
         class="bg-surface-dark text-on-surface-dark rounded-xl p-gutter-xl shadow-sm flex flex-col items-center text-center gap-gutter-md">
-        <div
-          class="w-14 h-14 rounded-xl bg-light-on-surface border border-white/10 text-brand-orange flex items-center justify-center">
-          <span class="material-symbols-outlined text-[30px] icon-filled"
-            aria-hidden="true">account_balance_wallet</span>
-        </div>
+        <img src="assets/logo.png" alt="Logo REMESAS TORRES"
+          class="w-20 h-20 rounded-xl object-cover border border-white/10 shadow-sm">
         <div class="flex flex-col gap-1">
           <span class="font-label text-label-sm text-brand-orange-soft uppercase tracking-wider">Acceso Operador</span>
-          <h1 id="login-biz-title" class="font-headline text-headline-lg text-on-surface-dark">REMESASTORRES</h1>
+          <h1 id="login-biz-title" class="font-headline text-headline-lg text-on-surface-dark tracking-tight">REMESAS <span class="text-brand-orange">TORRES</span></h1>
           <p class="font-body text-body-sm text-on-surface-dark-muted">Libro Mayor y Control de Cuentas de Remesas</p>
         </div>
       </div>
@@ -180,12 +178,10 @@
         class="bg-light-surface-card border border-light-outline rounded-xl p-gutter-xl shadow-sm sticky top-6 flex flex-col gap-gutter-xl">
         <!-- Brand -->
         <div class="flex items-center gap-gutter-md">
-          <div class="w-11 h-11 rounded-lg bg-surface-dark text-brand-orange flex items-center justify-center shrink-0">
-            <span class="material-symbols-outlined text-[24px] icon-filled"
-              aria-hidden="true">account_balance_wallet</span>
-          </div>
+          <img src="assets/logo.png" alt="Logo REMESAS TORRES"
+            class="w-11 h-11 rounded-lg object-cover shrink-0 shadow-sm">
           <div class="flex flex-col min-w-0">
-            <span id="sidebar-biz-name" class="font-headline text-title-md text-light-on-surface truncate">REMESASTORRES</span>
+            <span id="sidebar-biz-name" class="font-headline text-title-md text-light-on-surface truncate">REMESAS <span class="text-brand-orange">TORRES</span></span>
             <span class="font-body text-body-sm text-light-on-surface-muted">Contabilidad de Remesas</span>
           </div>
         </div>

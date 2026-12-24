@@ -163,6 +163,14 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  function formatBrandHtml(name) {
+    const raw = String(name || 'REMESAS TORRES').trim();
+    if (/^remesas\s*torres$/i.test(raw)) {
+      return 'REMESAS <span class="text-brand-orange">TORRES</span>';
+    }
+    return escapeHtml(raw);
+  }
+
   // ---- Render Global (Cabeceras, Indicadores, Vistas) ----
   function renderAll() {
     const { settings } = Store.state;
@@ -171,8 +179,8 @@
     // Cabecera y Sidebar
     const upperOperator = String(settings.operatorName || 'OPERADOR').toUpperCase();
     const loginBizEl = document.getElementById('login-biz-title');
-    if (loginBizEl) loginBizEl.textContent = settings.businessName;
-    document.getElementById('sidebar-biz-name').textContent = settings.businessName;
+    if (loginBizEl) loginBizEl.innerHTML = formatBrandHtml(settings.businessName);
+    document.getElementById('sidebar-biz-name').innerHTML = formatBrandHtml(settings.businessName);
     document.getElementById('header-operator-name').textContent = upperOperator;
     document.getElementById('header-biz-subtitle').textContent = `${settings.businessName} · Control Contable`;
     document.getElementById('header-avatar-initials').textContent = getInitials(upperOperator);
@@ -1033,9 +1041,12 @@
         <section class="flex flex-col gap-gutter-sm">
           <div id="printable-receipt" class="bg-light-surface-card border border-light-outline rounded-lg p-gutter-lg shadow-sm flex flex-col gap-3">
             <div class="flex items-center justify-between border-b border-light-outline pb-2.5">
-              <div>
-                <span class="font-headline text-title-md text-light-on-surface">${escapeHtml(bizName)}</span>
-                <p class="font-body text-body-sm text-light-on-surface-muted">Comprobante de operación</p>
+              <div class="flex items-center gap-2.5">
+                <img src="assets/logo.png" alt="" class="w-9 h-9 rounded-md object-cover shrink-0">
+                <div>
+                  <span class="font-headline text-title-md text-light-on-surface">${escapeHtml(bizName)}</span>
+                  <p class="font-body text-body-sm text-light-on-surface-muted">Comprobante de operación</p>
+                </div>
               </div>
               <span class="font-mono text-mono-md text-brand-orange-text bg-brand-orange-tint px-2.5 py-1 rounded-full">#${escapeHtml(tx.id)}</span>
             </div>
@@ -1898,7 +1909,7 @@
         costRate,
         defaultFeeUsd,
         dailyGoalUsd,
-        businessName: document.getElementById('set-biz-name').value.trim() || 'REMESASTORRES',
+        businessName: document.getElementById('set-biz-name').value.trim() || 'REMESAS TORRES',
         operatorName: (document.getElementById('set-op-name').value.trim() || 'OPERADOR').toUpperCase()
       });
 
@@ -2007,7 +2018,7 @@
 
   // ---- Arranque ----
   document.addEventListener('DOMContentLoaded', () => {
-    document.getElementById('login-biz-title').textContent = Store.state.settings.businessName;
+    document.getElementById('login-biz-title').innerHTML = formatBrandHtml(Store.state.settings.businessName);
     document.getElementById('calc-sell-rate').value = Number(Store.state.settings.sellRate).toFixed(2);
     document.getElementById('calc-cost-rate').value = Number(Store.state.settings.costRate).toFixed(2);
     bindEvents();
