@@ -149,10 +149,26 @@
         return;
       }
 
-      if (e.key !== 'Backspace' && !/^\d$/.test(e.key)) {
+      if (/^\d$/.test(e.key)) {
+        const commaIdx = el.value.indexOf(',');
+        const selStart = el.selectionStart ?? 0;
+        const selEnd = el.selectionEnd ?? 0;
+        if (commaIdx >= 0 && selStart > commaIdx && selStart === selEnd) {
+          const afterDigits = el.value.slice(commaIdx + 1).replace(/\D/g, '');
+          if (el.dataset.inDecimals !== '1' && afterDigits === '00') {
+            enterDecimals(el);
+          } else if (afterDigits.length >= 2) {
+            e.preventDefault();
+            return;
+          }
+        }
+        return;
+      }
+
+      if (e.key !== 'Backspace') {
         e.preventDefault();
       }
-    });
+    }, true);
 
     document.addEventListener('input', (e) => {
       const el = e.target.closest('[data-money-input]');
@@ -225,7 +241,7 @@
         pos++;
       }
       el.setSelectionRange(pos, pos);
-    });
+    }, true);
 
     document.addEventListener('focusout', (e) => {
       const el = e.target.closest('[data-money-input]');
@@ -233,7 +249,7 @@
       justFocusedZero = null;
       el.dataset.inDecimals = '0';
       el.value = fmtNum(parseMoney(el.value));
-    });
+    }, true);
   }
 
   function setupDigitsOnlyInputs() {
