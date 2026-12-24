@@ -368,7 +368,7 @@
             </article>
 
             <!-- Tarjetas de Liquidez en Cajas y Deudas -->
-            <div class="lg:col-span-5 grid grid-cols-2 lg:grid-cols-1 gap-gutter-sm">
+            <div class="lg:col-span-5 grid grid-cols-2 gap-gutter-sm">
               <!-- Liquidez USD / USDT -->
               <button type="button" data-nav="cuentas"
                 class="bg-light-surface-card border border-light-outline hover:border-brand-orange rounded-lg p-gutter-md shadow-sm text-left flex flex-col justify-between gap-1 transition-colors">
@@ -378,7 +378,7 @@
                 </div>
                 <p id="metric-liquidity-usd" class="font-headline text-headline-md text-light-on-surface tabular-nums">
                   $0.00</p>
-                <span class="font-body text-body-sm text-light-on-surface-muted">Cajas y billeteras USD/USDT</span>
+                <span class="font-body text-body-sm text-light-on-surface-muted">Cajas y USDT</span>
               </button>
 
               <!-- Liquidez VES -->
@@ -391,27 +391,38 @@
                 <p id="metric-liquidity-ves" class="font-headline text-headline-md text-light-on-surface tabular-nums">
                   0,00 Bs</p>
                 <span id="metric-liquidity-ves-eq"
-                  class="font-body text-body-sm text-light-on-surface-muted tabular-nums">≈ $0,00 USD a costo</span>
+                  class="font-body text-body-sm text-light-on-surface-muted tabular-nums">≈ $0,00 USD</span>
               </button>
 
               <!-- Liquidez PEN (Soles) -->
               <button type="button" data-nav="cuentas"
-                class="col-span-2 lg:col-span-1 bg-light-surface-card border border-light-outline hover:border-brand-orange rounded-lg p-gutter-md shadow-sm text-left flex items-center lg:flex-col lg:items-stretch justify-between gap-1 transition-colors">
-                <div class="flex flex-col gap-0.5">
-                  <div class="flex items-center justify-between w-full gap-2">
-                    <span class="font-label text-label-sm text-light-on-surface-muted">Caja Soles (PEN)</span>
-                    <span class="hidden lg:inline material-symbols-outlined text-success text-[18px]">payments</span>
-                  </div>
-                  <p id="metric-liquidity-pen" class="font-headline text-headline-md text-light-on-surface tabular-nums">
-                    S/ 0,00</p>
+                class="bg-light-surface-card border border-light-outline hover:border-brand-orange rounded-lg p-gutter-md shadow-sm text-left flex flex-col justify-between gap-1 transition-colors">
+                <div class="flex items-center justify-between w-full">
+                  <span class="font-label text-label-sm text-light-on-surface-muted">Caja Soles (PEN)</span>
+                  <span class="material-symbols-outlined text-success text-[18px]">payments</span>
                 </div>
+                <p id="metric-liquidity-pen" class="font-headline text-headline-md text-light-on-surface tabular-nums">
+                  S/ 0,00</p>
                 <span id="metric-liquidity-pen-eq"
-                  class="font-body text-body-sm text-light-on-surface-muted tabular-nums text-right lg:text-left">≈ $0,00 USD</span>
+                  class="font-body text-body-sm text-light-on-surface-muted tabular-nums">≈ $0,00 USD</span>
+              </button>
+
+              <!-- Liquidez EUR (Euros) -->
+              <button type="button" data-nav="cuentas"
+                class="bg-light-surface-card border border-light-outline hover:border-brand-orange rounded-lg p-gutter-md shadow-sm text-left flex flex-col justify-between gap-1 transition-colors">
+                <div class="flex items-center justify-between w-full">
+                  <span class="font-label text-label-sm text-light-on-surface-muted">Caja Euros (EUR)</span>
+                  <span class="material-symbols-outlined text-warning text-[18px]">euro</span>
+                </div>
+                <p id="metric-liquidity-eur" class="font-headline text-headline-md text-light-on-surface tabular-nums">
+                  € 0,00</p>
+                <span id="metric-liquidity-eur-eq"
+                  class="font-body text-body-sm text-light-on-surface-muted tabular-nums">≈ $0,00 USD</span>
               </button>
 
               <!-- Cuentas por Cobrar / por Pagar -->
               <button type="button" data-nav="cuentas" data-cuentas-tab="pendientes"
-                class="col-span-2 lg:col-span-1 bg-light-surface-card border border-light-outline hover:border-brand-orange rounded-lg p-gutter-md shadow-sm text-left flex items-center justify-between gap-gutter-sm transition-colors">
+                class="col-span-2 bg-light-surface-card border border-light-outline hover:border-brand-orange rounded-lg p-gutter-md shadow-sm text-left flex items-center justify-between gap-gutter-sm transition-colors">
                 <div class="flex flex-col gap-0.5">
                   <span class="font-label text-label-sm text-warning">Por cobrar a clientes</span>
                   <span id="metric-receivable" class="font-title text-title-md text-light-on-surface tabular-nums">$0.00
@@ -526,8 +537,11 @@
                   <select id="calc-direction" aria-label="Monedas del simulador"
                     class="bg-light-surface border border-light-outline rounded-full pl-3 pr-8 py-1 font-label text-[11px] text-light-on-surface whitespace-nowrap focus:border-brand-orange focus:ring-brand-orange">
                     <option value="USD_TO_VES">USD → VES</option>
+                    <option value="EUR_TO_VES">EUR → VES</option>
                     <option value="PEN_TO_VES">PEN → VES</option>
                     <option value="VES_TO_USD">VES → USD</option>
+                    <option value="USD_TO_EUR">USD → EUR</option>
+                    <option value="EUR_TO_USD">EUR → USD</option>
                     <option value="USD_TO_PEN">USD → PEN</option>
                     <option value="PEN_TO_USD">PEN → USD</option>
                   </select>
@@ -674,8 +688,11 @@
                 <select id="reg-direction"
                   class="bg-light-surface border border-light-outline rounded-full pl-3.5 pr-9 py-1.5 font-label text-label-sm text-light-on-surface whitespace-nowrap shrink-0 focus:border-brand-orange focus:ring-brand-orange">
                   <option value="USD_TO_VES">USD/USDT → VES</option>
+                  <option value="EUR_TO_VES">EUR (€) → VES</option>
                   <option value="PEN_TO_VES">PEN (Soles) → VES</option>
                   <option value="VES_TO_USD">VES → USD/USDT</option>
+                  <option value="USD_TO_EUR">USD/USDT → EUR (€)</option>
+                  <option value="EUR_TO_USD">EUR (€) → USD/USDT</option>
                   <option value="USD_TO_PEN">USD/USDT → PEN (Soles)</option>
                   <option value="PEN_TO_USD">PEN (Soles) → USD/USDT</option>
                 </select>
@@ -972,13 +989,23 @@
             </div>
 
             <!-- Columna PEN (Soles) -->
-            <div class="flex flex-col gap-gutter-sm lg:col-span-2">
+            <div class="flex flex-col gap-gutter-sm">
               <div class="flex items-center justify-between">
                 <h2 class="font-label text-label-md text-light-on-surface-muted">Cuentas en Soles (PEN)</h2>
                 <span id="accounts-total-pen"
                   class="font-mono text-mono-md text-success font-semibold tabular-nums">S/ 0,00 PEN</span>
               </div>
-              <div id="accounts-list-pen" class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-sm"></div>
+              <div id="accounts-list-pen" class="flex flex-col gap-gutter-sm"></div>
+            </div>
+
+            <!-- Columna EUR (Euros) -->
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <h2 class="font-label text-label-md text-light-on-surface-muted">Cuentas en Euros (EUR)</h2>
+                <span id="accounts-total-eur"
+                  class="font-mono text-mono-md text-warning font-semibold tabular-nums">€ 0,00 EUR</span>
+              </div>
+              <div id="accounts-list-eur" class="flex flex-col gap-gutter-sm"></div>
             </div>
           </div>
         </section>
@@ -1436,6 +1463,11 @@
               <option>BBVA Perú</option>
               <option>Scotiabank Perú</option>
               <option>Yape / Plin</option>
+              <option>Banco Santander</option>
+              <option>BBVA España</option>
+              <option>CaixaBank</option>
+              <option>Bizum / SEPA</option>
+              <option>Revolut / Wise</option>
               <option>Zelle / Otro</option>
             </select>
           </label>
@@ -1446,6 +1478,8 @@
               <option>Pago Móvil</option>
               <option>Transferencia</option>
               <option>Yape / Plin</option>
+              <option>Bizum</option>
+              <option>IBAN / SEPA</option>
               <option>Efectivo</option>
               <option>Zelle / USDT</option>
             </select>
@@ -1498,6 +1532,7 @@
               class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-body text-body-md">
               <option value="USD">USD (Dólares)</option>
               <option value="USDT">USDT (Tether)</option>
+              <option value="EUR">EUR (Euros)</option>
               <option value="PEN">PEN (Soles)</option>
               <option value="VES">VES (Bolívares)</option>
             </select>
@@ -1730,9 +1765,9 @@
   </div>
 
   <!-- Scripts de la Aplicación (sin CORS en file://) -->
-  <script src="js/data.js?v=3"></script>
-  <script src="js/store.js?v=4"></script>
-  <script src="js/app.js?v=15"></script>
+  <script src="js/data.js?v=4"></script>
+  <script src="js/store.js?v=5"></script>
+  <script src="js/app.js?v=16"></script>
 </body>
 
 </html>

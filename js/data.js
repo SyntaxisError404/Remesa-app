@@ -30,6 +30,12 @@
         penDate: null,
         penVesBcv: null,
         penVesCost: null,
+        eurBcv: null,
+        eurParalelo: null,
+        eurDate: null,
+        eurBid: null,
+        eurAsk: null,
+        eurVesCost: null,
         lastSyncAt: null,
         status: 'idle'
       },

@@ -107,7 +107,7 @@
 
     /**
      * Calcula desglose de remesa antes de guardarla
-     * direction: 'USD_TO_VES' | 'VES_TO_USD' | 'PEN_TO_VES' | 'USD_TO_PEN' | 'PEN_TO_USD'
+     * direction: 'USD_TO_VES' | 'VES_TO_USD' | 'PEN_TO_VES' | 'USD_TO_PEN' | 'PEN_TO_USD' | 'EUR_TO_VES' | 'USD_TO_EUR' | 'EUR_TO_USD'
      */
     calculateRemittance({ direction = 'USD_TO_VES', amountIn = 0, feeUsd = 0, sellRate = 55.4, costRate = 58.2 }) {
       const amt = Math.max(0, Number(amountIn) || 0);
@@ -117,6 +117,7 @@
       const mr = this.state.marketRates || {};
       const vesCostRate = Number(this.state.settings.costRate) || Number(mr.binance) || Number(mr.paralelo) || 58.2;
       const penUsdRate = Number(mr.penAsk) || Number(mr.penBid) || 3.5;
+      const eurUsdRate = Number(mr.eurAsk) || Number(mr.eurBid) || 0.94;
 
       if (direction === 'VES_TO_USD') {
         const usdDelivered = round2(amt / sRate);
@@ -188,6 +189,60 @@
         };
       }
 
+      if (direction === 'EUR_TO_VES') {
+        // Cliente entrega Euros (EUR) y recibe Bolívares (VES)
+        const vesDelivered = round2(amt * sRate);
+        const costInEur = vesDelivered / cRate;
+        const profitEur = round2(amt - costInEur);
+        const profitUsd = round2((profitEur / eurUsdRate) + fee);
+        const profitVes = round2(profitUsd * vesCostRate);
+        const marginPct = amt > 0 ? round2((profitEur / amt) * 100) : 0;
+        return {
+          totalClientPays: round2(amt),
+          amountOut: vesDelivered,
+          profitUsd,
+          profitVes,
+          profitEur,
+          marginPct
+        };
+      }
+
+      if (direction === 'USD_TO_EUR') {
+        // Cliente entrega USD/USDT y recibe Euros (EUR)
+        const totalClientPays = round2(amt + fee);
+        const eurDelivered = round2(amt * sRate);
+        const costInUsd = eurDelivered / cRate;
+        const profitUsd = round2(totalClientPays - costInUsd);
+        const profitVes = round2(profitUsd * vesCostRate);
+        const marginPct = totalClientPays > 0 ? round2((profitUsd / totalClientPays) * 100) : 0;
+        return {
+          totalClientPays,
+          amountOut: eurDelivered,
+          profitUsd,
+          profitVes,
+          marginPct
+        };
+      }
+
+      if (direction === 'EUR_TO_USD') {
+        // Cliente entrega Euros (EUR) y recibe USD/USDT
+        const usdDelivered = round2(amt / sRate);
+        const netUsdOut = Math.max(0, round2(usdDelivered - fee));
+        const costInEur = netUsdOut * cRate;
+        const profitEur = round2(amt - costInEur);
+        const profitUsd = round2(profitEur / cRate);
+        const profitVes = round2(profitUsd * vesCostRate);
+        const marginPct = amt > 0 ? round2((profitEur / amt) * 100) : 0;
+        return {
+          totalClientPays: round2(amt),
+          amountOut: netUsdOut,
+          profitUsd,
+          profitVes,
+          profitEur,
+          marginPct
+        };
+      }
+
       // Caso principal: USD / USDT -> VES
       const totalClientPays = round2(amt + fee);
       const vesDelivered = round2(amt * sRate);
@@ -224,12 +279,15 @@
       let totalUsdLiquidity = 0;
       let totalVesLiquidity = 0;
       let totalPenLiquidity = 0;
+      let totalEurLiquidity = 0;
 
       this.state.accounts.forEach((acc) => {
         if (acc.currency === 'VES') {
           totalVesLiquidity += Number(acc.balance) || 0;
         } else if (acc.currency === 'PEN') {
           totalPenLiquidity += Number(acc.balance) || 0;
+        } else if (acc.currency === 'EUR') {
+          totalEurLiquidity += Number(acc.balance) || 0;
         } else {
           totalUsdLiquidity += Number(acc.balance) || 0;
         }
@@ -238,9 +296,11 @@
       let receivableUsd = 0;
       let receivableVes = 0;
       let receivablePen = 0;
+      let receivableEur = 0;
       let payableVes = 0;
       let payableUsd = 0;
       let payablePen = 0;
+      let payableEur = 0;
       let pendingCount = 0;
 
       let periodProfitUsd = 0;
@@ -252,6 +312,7 @@
       const mr = this.state.marketRates || {};
       const costRate = Number(this.state.settings.costRate) || Number(mr.binance) || 58.2;
       const penUsdRate = Number(mr.penAsk) || Number(mr.penBid) || 3.5;
+      const eurUsdRate = Number(mr.eurAsk) || Number(mr.eurBid) || 0.94;
 
       this.state.transactions.forEach((tx) => {
         if (tx.status === 'anulado') return;
@@ -264,6 +325,8 @@
               receivableVes += Number(tx.amountIn) || 0;
             } else if (tx.currencyIn === 'PEN') {
               receivablePen += Number(tx.amountIn) || 0;
+            } else if (tx.currencyIn === 'EUR') {
+              receivableEur += Number(tx.amountIn) || 0;
             } else {
               receivableUsd += (Number(tx.amountIn) || 0) + (Number(tx.feeUsd) || 0);
             }
@@ -274,6 +337,8 @@
               payableVes += Number(tx.amountOut) || 0;
             } else if (tx.currencyOut === 'PEN') {
               payablePen += Number(tx.amountOut) || 0;
+            } else if (tx.currencyOut === 'EUR') {
+              payableEur += Number(tx.amountOut) || 0;
             } else {
               payableUsd += Number(tx.amountOut) || 0;
             }
@@ -297,6 +362,8 @@
             periodVolumeUsd += (Number(tx.amountOut) || 0);
           } else if (tx.currencyIn === 'PEN') {
             periodVolumeUsd += (Number(tx.amountIn) || 0) / penUsdRate;
+          } else if (tx.currencyIn === 'EUR') {
+            periodVolumeUsd += (Number(tx.amountIn) || 0) / eurUsdRate;
           } else {
             periodVolumeUsd += (Number(tx.amountIn) || 0);
           }
@@ -311,29 +378,37 @@
 
       const vesInUsdEquivalent = costRate > 0 ? totalVesLiquidity / costRate : 0;
       const penInUsdEquivalent = penUsdRate > 0 ? totalPenLiquidity / penUsdRate : 0;
+      const eurInUsdEquivalent = eurUsdRate > 0 ? totalEurLiquidity / eurUsdRate : 0;
       const estimatedPatrimonyUsd =
         totalUsdLiquidity +
         vesInUsdEquivalent +
         penInUsdEquivalent +
+        eurInUsdEquivalent +
         receivableUsd +
         (receivableVes / costRate) +
-        (receivablePen / penUsdRate) -
+        (receivablePen / penUsdRate) +
+        (receivableEur / eurUsdRate) -
         (payableVes / costRate) -
         (payablePen / penUsdRate) -
+        (payableEur / eurUsdRate) -
         payableUsd;
 
       return {
         totalUsdLiquidity: round2(totalUsdLiquidity),
         totalVesLiquidity: round2(totalVesLiquidity),
         totalPenLiquidity: round2(totalPenLiquidity),
+        totalEurLiquidity: round2(totalEurLiquidity),
         vesInUsdEquivalent: round2(vesInUsdEquivalent),
         penInUsdEquivalent: round2(penInUsdEquivalent),
+        eurInUsdEquivalent: round2(eurInUsdEquivalent),
         receivableUsd: round2(receivableUsd),
         receivableVes: round2(receivableVes),
         receivablePen: round2(receivablePen),
+        receivableEur: round2(receivableEur),
         payableVes: round2(payableVes),
         payableUsd: round2(payableUsd),
         payablePen: round2(payablePen),
+        payableEur: round2(payableEur),
         pendingCount,
         periodProfitUsd: round2(periodProfitUsd),
         periodProfitVes: round2(periodProfitVes),
@@ -383,7 +458,7 @@
       this.notify();
 
       try {
-        const [dolarRes, binanceRes, penRes] = await Promise.allSettled([
+        const [dolarRes, binanceRes, penRes, eurosRes, eurUsdtRes] = await Promise.allSettled([
           fetch('https://ve.dolarapi.com/v1/dolares', {
             method: 'GET',
             cache: 'no-store',
@@ -395,6 +470,16 @@
             headers: { Accept: 'application/json' }
           }),
           fetch('https://criptoya.com/api/usdt/pen', {
+            method: 'GET',
+            cache: 'no-store',
+            headers: { Accept: 'application/json' }
+          }),
+          fetch('https://ve.dolarapi.com/v1/euros', {
+            method: 'GET',
+            cache: 'no-store',
+            headers: { Accept: 'application/json' }
+          }),
+          fetch('https://criptoya.com/api/usdt/eur', {
             method: 'GET',
             cache: 'no-store',
             headers: { Accept: 'application/json' }
@@ -459,6 +544,41 @@
           }
         }
 
+        if (eurosRes.status === 'fulfilled' && eurosRes.value.ok) {
+          const eurList = await eurosRes.value.json();
+          if (Array.isArray(eurList)) {
+            const eurOficialObj = eurList.find(
+              (item) => item.fuente === 'oficial' || /oficial|bcv|euro/i.test(String(item.nombre || ''))
+            );
+            const eurParaleloObj = eurList.find(
+              (item) => item.fuente === 'paralelo' || /paralelo/i.test(String(item.nombre || ''))
+            );
+            const eurOficialVal = Number(eurOficialObj?.promedio ?? eurOficialObj?.venta ?? eurOficialObj?.compra) || 0;
+            const eurParaleloVal = Number(eurParaleloObj?.promedio ?? eurParaleloObj?.venta ?? eurParaleloObj?.compra) || 0;
+            if (eurOficialVal > 0) {
+              this.state.marketRates.eurBcv = round2(eurOficialVal);
+              this.state.marketRates.eurDate = eurOficialObj.fechaActualizacion || new Date().toISOString();
+              gotAnyRate = true;
+            }
+            if (eurParaleloVal > 0) {
+              this.state.marketRates.eurParalelo = round2(eurParaleloVal);
+              gotAnyRate = true;
+            }
+          }
+        }
+
+        if (eurUsdtRes.status === 'fulfilled' && eurUsdtRes.value.ok) {
+          const eurData = await eurUsdtRes.value.json();
+          const bp2pEur = eurData?.binancep2p;
+          const eurBid = Number(bp2pEur?.bid ?? bp2pEur?.totalBid ?? bp2pEur?.ask) || 0;
+          const eurAsk = Number(bp2pEur?.ask ?? bp2pEur?.totalAsk ?? eurBid) || 0;
+          if (eurBid > 0) {
+            this.state.marketRates.eurBid = round2(eurBid);
+            this.state.marketRates.eurAsk = round2(eurAsk);
+            gotAnyRate = true;
+          }
+        }
+
         const vesRef = this.state.marketRates.binance || this.state.marketRates.paralelo || 0;
         const bcvRef = this.state.marketRates.oficial || 0;
         const penRef = this.state.marketRates.penAsk || this.state.marketRates.penBid || 0;
@@ -467,6 +587,12 @@
         }
         if (penRef > 0 && bcvRef > 0) {
           this.state.marketRates.penVesBcv = round2(bcvRef / penRef);
+        }
+        const eurRef = this.state.marketRates.eurAsk || this.state.marketRates.eurBid || 0;
+        if (eurRef > 0 && vesRef > 0) {
+          this.state.marketRates.eurVesCost = round2(vesRef / eurRef);
+        } else if (this.state.marketRates.eurParalelo > 0) {
+          this.state.marketRates.eurVesCost = this.state.marketRates.eurParalelo;
         }
 
         if (!gotAnyRate) throw new Error('No se pudieron obtener tasas en vivo.');
@@ -518,6 +644,7 @@
       const mr = this.state.marketRates || {};
       const costRate = Number(this.state.settings.costRate) || Number(mr.binance) || 58.2;
       const penUsdRate = Number(mr.penAsk) || Number(mr.penBid) || 3.5;
+      const eurUsdRate = Number(mr.eurAsk) || Number(mr.eurBid) || 0.94;
 
       let profitUsd = 0;
       let profitVes = 0;
@@ -527,6 +654,9 @@
           profitUsd = round2(diff / costRate);
         } else if (acc.currency === 'PEN') {
           profitUsd = round2(diff / penUsdRate);
+          profitVes = round2(profitUsd * costRate);
+        } else if (acc.currency === 'EUR') {
+          profitUsd = round2(diff / eurUsdRate);
           profitVes = round2(profitUsd * costRate);
         } else {
           profitUsd = diff;
@@ -595,6 +725,12 @@
       } else if (accOut.currency === 'PEN' && accIn.currency !== 'PEN') {
         impliedRate = round2(outVal / inVal);
         rateUnit = `PEN/${accIn.currency}`;
+      } else if (accIn.currency === 'EUR' && accOut.currency !== 'EUR') {
+        impliedRate = round2(inVal / outVal);
+        rateUnit = `EUR/${accOut.currency}`;
+      } else if (accOut.currency === 'EUR' && accIn.currency !== 'EUR') {
+        impliedRate = round2(outVal / inVal);
+        rateUnit = `EUR/${accIn.currency}`;
       }
 
       const tx = {
@@ -664,7 +800,7 @@
         costRate
       });
 
-      const isUsdIn = direction === 'USD_TO_VES' || direction === 'USD_TO_PEN';
+      const isUsdIn = direction === 'USD_TO_VES' || direction === 'USD_TO_PEN' || direction === 'USD_TO_EUR';
       const inCreditAmount = isUsdIn
         ? calc.totalClientPays
         : round2(Number(amountIn) || 0);
@@ -718,7 +854,7 @@
       const accIn = this.getAccount(accountInId || tx.accountInId);
       if (!accIn) throw new Error('Cuenta de cobro no válida.');
 
-      const creditAmount = (tx.currencyIn === 'VES' || tx.currencyIn === 'PEN')
+      const creditAmount = (tx.currencyIn === 'VES' || tx.currencyIn === 'PEN' || tx.currencyIn === 'EUR')
         ? round2(tx.amountIn)
         : round2(tx.amountIn + (tx.feeUsd || 0));
 
@@ -764,7 +900,7 @@
       if (tx.collected && tx.accountInId) {
         const accIn = this.getAccount(tx.accountInId);
         if (accIn) {
-          const creditAmount = tx.kind === 'remesa' && tx.currencyIn !== 'VES' && tx.currencyIn !== 'PEN'
+          const creditAmount = tx.kind === 'remesa' && tx.currencyIn !== 'VES' && tx.currencyIn !== 'PEN' && tx.currencyIn !== 'EUR'
             ? round2(tx.amountIn + (tx.feeUsd || 0))
             : round2(tx.amountIn);
           accIn.balance = round2(accIn.balance - creditAmount);

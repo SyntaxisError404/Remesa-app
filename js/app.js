@@ -242,12 +242,12 @@
       accInp.inputMode = 'numeric';
       accInp.placeholder = 'Ej. 04145550192';
       accInp.value = accInp.value.replace(/\D/g, '').slice(0, 11);
-    } else if (method === 'Yape / Plin') {
-      accLbl.textContent = 'Celular Yape/Plin (9 dígitos)';
+    } else if (method === 'Yape / Plin' || method === 'Bizum') {
+      accLbl.textContent = method === 'Bizum' ? 'Móvil Bizum (9 dígitos)' : 'Celular Yape/Plin (9 dígitos)';
       accInp.dataset.digitsOnly = '9';
       accInp.maxLength = 9;
       accInp.inputMode = 'numeric';
-      accInp.placeholder = 'Ej. 987654321';
+      accInp.placeholder = method === 'Bizum' ? 'Ej. 612345678' : 'Ej. 987654321';
       accInp.value = accInp.value.replace(/\D/g, '').slice(0, 9);
     } else if (method === 'Transferencia') {
       accLbl.textContent = 'Nro. Cuenta (hasta 20 dígitos)';
@@ -256,6 +256,12 @@
       accInp.inputMode = 'numeric';
       accInp.placeholder = 'Ej. 01340000112233445566';
       accInp.value = accInp.value.replace(/\D/g, '').slice(0, 20);
+    } else if (method === 'IBAN / SEPA') {
+      accLbl.textContent = 'Código IBAN / SEPA';
+      delete accInp.dataset.digitsOnly;
+      accInp.maxLength = 34;
+      accInp.inputMode = 'text';
+      accInp.placeholder = 'Ej. ES9121000418450200051332';
     } else {
       accLbl.textContent = 'Correo, usuario o detalle';
       delete accInp.dataset.digitsOnly;
@@ -274,6 +280,10 @@
       const sign = val < 0 ? '-' : '';
       return `${sign}S/ ${fmtNum(Math.abs(val))} PEN`;
     }
+    if (currency === 'EUR') {
+      const sign = val < 0 ? '-' : '';
+      return `${sign}€ ${fmtNum(Math.abs(val))} EUR`;
+    }
     const prefix = val < 0 ? '-$' : '$';
     return `${prefix}${fmtNum(Math.abs(val))} ${currency || 'USD'}`;
   }
@@ -286,6 +296,10 @@
     const penAsk = Number(mr.penAsk) || 3.50;
     const penVesCost = Number(mr.penVesCost) || (penAsk > 0 && vesCost > 0 ? vesCost / penAsk : 0);
     const penVesBcv = Number(mr.penVesBcv) || (penAsk > 0 && vesSell > 0 ? vesSell / penAsk : 0);
+    const eurBid = Number(mr.eurBid) || 0.94;
+    const eurAsk = Number(mr.eurAsk) || 0.94;
+    const eurVesBcv = Number(mr.eurBcv) || (eurAsk > 0 && vesSell > 0 ? vesSell / eurAsk : 0);
+    const eurVesCost = Number(mr.eurVesCost) || Number(mr.eurParalelo) || (eurAsk > 0 && vesCost > 0 ? vesCost / eurAsk : 0);
 
     const map = {
       USD_TO_VES: {
@@ -293,6 +307,12 @@
         inFilter: 'USD_GROUP', outFilter: 'VES',
         sellLabel: 'Tasa al cliente (VES/USD)', costLabel: 'Costo reposición (VES/USD)',
         defaultSell: vesSell, defaultCost: vesCost
+      },
+      EUR_TO_VES: {
+        inUnit: 'EUR', inRegUnit: 'EUR (€)', outUnit: 'VES',
+        inFilter: 'EUR', outFilter: 'VES',
+        sellLabel: 'Tasa al cliente (VES/EUR)', costLabel: 'Costo reposición (VES/EUR)',
+        defaultSell: eurVesBcv, defaultCost: eurVesCost
       },
       PEN_TO_VES: {
         inUnit: 'PEN', inRegUnit: 'PEN (Soles)', outUnit: 'VES',
@@ -305,6 +325,18 @@
         inFilter: 'VES', outFilter: 'USD_GROUP',
         sellLabel: 'Tasa al cliente (VES/USD)', costLabel: 'Costo reposición (VES/USD)',
         defaultSell: vesCost, defaultCost: vesSell
+      },
+      USD_TO_EUR: {
+        inUnit: 'USD', inRegUnit: 'USD/USDT', outUnit: 'EUR',
+        inFilter: 'USD_GROUP', outFilter: 'EUR',
+        sellLabel: 'Tasa al cliente (EUR/USD)', costLabel: 'Costo reposición (EUR/USD)',
+        defaultSell: eurBid, defaultCost: eurAsk
+      },
+      EUR_TO_USD: {
+        inUnit: 'EUR', inRegUnit: 'EUR (€)', outUnit: 'USD',
+        inFilter: 'EUR', outFilter: 'USD_GROUP',
+        sellLabel: 'Tasa al cliente (EUR/USD)', costLabel: 'Costo reposición (EUR/USD)',
+        defaultSell: eurAsk, defaultCost: eurBid
       },
       USD_TO_PEN: {
         inUnit: 'USD', inRegUnit: 'USD/USDT', outUnit: 'PEN',
@@ -547,7 +579,8 @@
 
     if (settingsInfo) {
       if (bcv > 0 || binance > 0) {
-        settingsInfo.textContent = `Referencia del día — BCV: ${fmtNum(bcv)} Bs · Binance P2P: ${fmtNum(binance)} Bs`;
+        const eurStr = mr.eurBcv > 0 ? ` · Euro BCV: ${fmtNum(mr.eurBcv)} Bs` : '';
+        settingsInfo.textContent = `Referencia del día — BCV: ${fmtNum(bcv)} Bs · Binance P2P: ${fmtNum(binance)} Bs${eurStr}`;
       } else {
         settingsInfo.textContent = 'Consultando tasa BCV y Binance P2P del día...';
       }
@@ -619,21 +652,27 @@
     document.getElementById('metric-liquidity-ves-eq').textContent = `≈ $${fmtNum(metrics.vesInUsdEquivalent)} USD a costo`;
     document.getElementById('metric-liquidity-pen').textContent = `S/ ${fmtNum(metrics.totalPenLiquidity)}`;
     document.getElementById('metric-liquidity-pen-eq').textContent = `≈ $${fmtNum(metrics.penInUsdEquivalent)} USD`;
+    document.getElementById('metric-liquidity-eur').textContent = `€ ${fmtNum(metrics.totalEurLiquidity)}`;
+    document.getElementById('metric-liquidity-eur-eq').textContent = `≈ $${fmtNum(metrics.eurInUsdEquivalent)} USD`;
 
     const recText = metrics.receivableUsd > 0
       ? `$${fmtNum(metrics.receivableUsd)} USD`
-      : metrics.receivablePen > 0
-        ? `S/ ${fmtNum(metrics.receivablePen)} PEN`
-        : metrics.receivableVes > 0
-          ? `${fmtNum(metrics.receivableVes)} VES`
-          : '$0,00 USD';
+      : metrics.receivableEur > 0
+        ? `€ ${fmtNum(metrics.receivableEur)} EUR`
+        : metrics.receivablePen > 0
+          ? `S/ ${fmtNum(metrics.receivablePen)} PEN`
+          : metrics.receivableVes > 0
+            ? `${fmtNum(metrics.receivableVes)} VES`
+            : '$0,00 USD';
     const payText = metrics.payableVes > 0
       ? `${fmtNum(metrics.payableVes)} VES`
-      : metrics.payablePen > 0
-        ? `S/ ${fmtNum(metrics.payablePen)} PEN`
-        : metrics.payableUsd > 0
-          ? `$${fmtNum(metrics.payableUsd)} USD`
-          : '0,00 VES';
+      : metrics.payableEur > 0
+        ? `€ ${fmtNum(metrics.payableEur)} EUR`
+        : metrics.payablePen > 0
+          ? `S/ ${fmtNum(metrics.payablePen)} PEN`
+          : metrics.payableUsd > 0
+            ? `$${fmtNum(metrics.payableUsd)} USD`
+            : '0,00 VES';
 
     document.getElementById('metric-receivable').textContent = recText;
     document.getElementById('metric-payable').textContent = payText;
@@ -679,7 +718,7 @@
         : `-${fmtCurrency(tx.amountOut, tx.currencyOut)}`;
       subRoute = `${fmtDateTime(tx.createdAt)} · #${escapeHtml(tx.id)}`;
     } else {
-      const inTotal = (tx.currencyIn === 'VES' || tx.currencyIn === 'PEN') ? tx.amountIn : tx.amountIn + (tx.feeUsd || 0);
+      const inTotal = (tx.currencyIn === 'VES' || tx.currencyIn === 'PEN' || tx.currencyIn === 'EUR') ? tx.amountIn : tx.amountIn + (tx.feeUsd || 0);
       primaryAmount = fmtCurrency(inTotal, tx.currencyIn);
       const outName = accOut ? accOut.name.split(' ')[0] : tx.currencyOut;
       subRoute = `${fmtDateTime(tx.createdAt)} · Sale ${fmtNum(tx.amountOut)} ${tx.currencyOut} (${escapeHtml(outName)})`;
@@ -718,7 +757,7 @@
     document.getElementById('calc-sell-rate-label').textContent = meta.sellLabel;
     document.getElementById('calc-cost-rate-label').textContent = meta.costLabel;
 
-    const colorMap = { USD: 'bg-info', PEN: 'bg-success', VES: 'bg-brand-orange' };
+    const colorMap = { USD: 'bg-info', PEN: 'bg-success', EUR: 'bg-warning', VES: 'bg-brand-orange' };
     document.getElementById('calc-dot-in').className = `w-2.5 h-2.5 rounded-full ${colorMap[meta.inUnit] || 'bg-info'}`;
     document.getElementById('calc-dot-out').className = `w-2.5 h-2.5 rounded-full ${colorMap[meta.outUnit] || 'bg-brand-orange'}`;
 
@@ -745,7 +784,8 @@
     const profitEl = document.getElementById('calc-profit-result');
     const sign = res.profitUsd >= 0 ? '+' : '-';
     const penExtra = res.profitPen !== undefined ? ` / S/ ${fmtNum(Math.abs(res.profitPen))}` : '';
-    profitEl.textContent = `${sign}$${fmtNum(Math.abs(res.profitUsd))} USD (${sign}${fmtNum(Math.abs(res.profitVes))} Bs${penExtra})`;
+    const eurExtra = res.profitEur !== undefined ? ` / € ${fmtNum(Math.abs(res.profitEur))}` : '';
+    profitEl.textContent = `${sign}$${fmtNum(Math.abs(res.profitUsd))} USD (${sign}${fmtNum(Math.abs(res.profitVes))} Bs${penExtra}${eurExtra})`;
     profitEl.className = `font-headline text-title-md tabular-nums ${res.profitUsd >= 0 ? 'text-success' : 'text-error'}`;
   }
 
@@ -802,6 +842,7 @@
     const matchGroup = (acc, grp) => {
       if (grp === 'VES') return acc.currency === 'VES';
       if (grp === 'PEN') return acc.currency === 'PEN';
+      if (grp === 'EUR') return acc.currency === 'EUR';
       return acc.currency === 'USD' || acc.currency === 'USDT';
     };
 
@@ -879,7 +920,7 @@
 
     const inCurr = accIn ? accIn.currency : meta.inUnit;
     const outCurr = accOut ? accOut.currency : meta.outUnit;
-    const inAmt = (direction === 'USD_TO_VES' || direction === 'USD_TO_PEN') ? calc.totalClientPays : amountIn;
+    const inAmt = (direction === 'USD_TO_VES' || direction === 'USD_TO_PEN' || direction === 'USD_TO_EUR') ? calc.totalClientPays : amountIn;
 
     document.getElementById('reg-summary-amounts').textContent =
       `${fmtCurrency(inAmt, inCurr)} → ${fmtCurrency(calc.amountOut, outCurr)}`;
@@ -985,16 +1026,18 @@
     document.getElementById('accounts-total-usd').textContent = `$${fmtNum(metrics.totalUsdLiquidity)} USD`;
     document.getElementById('accounts-total-ves').textContent = `${fmtNum(metrics.totalVesLiquidity)} VES`;
     document.getElementById('accounts-total-pen').textContent = `S/ ${fmtNum(metrics.totalPenLiquidity)} PEN`;
+    document.getElementById('accounts-total-eur').textContent = `€ ${fmtNum(metrics.totalEurLiquidity)} EUR`;
 
     const usdAccounts = Store.state.accounts.filter((a) => a.currency === 'USD' || a.currency === 'USDT');
     const vesAccounts = Store.state.accounts.filter((a) => a.currency === 'VES');
     const penAccounts = Store.state.accounts.filter((a) => a.currency === 'PEN');
+    const eurAccounts = Store.state.accounts.filter((a) => a.currency === 'EUR');
 
     const renderAccCard = (acc) => {
       const isNeg = acc.balance < 0;
       const badgeColor = acc.currency === 'VES'
         ? 'bg-brand-orange-tint text-brand-orange-text'
-        : acc.currency === 'USDT'
+        : acc.currency === 'USDT' || acc.currency === 'EUR'
           ? 'bg-warning-bg text-warning'
           : acc.currency === 'PEN'
             ? 'bg-success-bg text-success'
@@ -1043,9 +1086,16 @@
 
     document.getElementById('accounts-list-pen').innerHTML = penAccounts.length
       ? penAccounts.map(renderAccCard).join('')
-      : `<div class="col-span-full bg-light-surface-card border border-dashed border-light-outline rounded-lg p-gutter-lg text-center flex flex-col items-center gap-2">
+      : `<div class="bg-light-surface-card border border-dashed border-light-outline rounded-lg p-gutter-lg text-center flex flex-col items-center gap-2">
            <span class="font-body text-body-sm text-light-on-surface-muted">Sin cuentas en Soles (PEN) todavía (ej. Yape, Plin, BCP, Interbank).</span>
            <button type="button" data-open-new-acc="PEN" class="font-label text-label-sm text-brand-orange-text bg-brand-orange-tint px-3 py-1.5 rounded-full hover:bg-brand-orange hover:text-light-on-primary transition-colors">+ Agregar cuenta Soles (PEN)</button>
+         </div>`;
+
+    document.getElementById('accounts-list-eur').innerHTML = eurAccounts.length
+      ? eurAccounts.map(renderAccCard).join('')
+      : `<div class="bg-light-surface-card border border-dashed border-light-outline rounded-lg p-gutter-lg text-center flex flex-col items-center gap-2">
+           <span class="font-body text-body-sm text-light-on-surface-muted">Sin cuentas en Euros (EUR) todavía (ej. Bizum, Revolut, IBAN, Efectivo).</span>
+           <button type="button" data-open-new-acc="EUR" class="font-label text-label-sm text-brand-orange-text bg-brand-orange-tint px-3 py-1.5 rounded-full hover:bg-brand-orange hover:text-light-on-primary transition-colors">+ Agregar cuenta Euros (EUR)</button>
          </div>`;
 
     // Cuentas por Cobrar y Por Pagar
@@ -1058,7 +1108,7 @@
       recEl.innerHTML = `<div class="bg-light-surface-card border border-light-outline rounded-lg p-gutter-lg text-body-sm text-light-on-surface-muted">Excelente: ningún cliente tiene pagos pendientes por cobrar.</div>`;
     } else {
       recEl.innerHTML = receivables.map((tx) => {
-        const dueAmt = (tx.currencyIn === 'VES' || tx.currencyIn === 'PEN') ? tx.amountIn : tx.amountIn + (tx.feeUsd || 0);
+        const dueAmt = (tx.currencyIn === 'VES' || tx.currencyIn === 'PEN' || tx.currencyIn === 'EUR') ? tx.amountIn : tx.amountIn + (tx.feeUsd || 0);
         return `
           <article class="bg-light-surface-card border border-light-outline rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
             <div class="flex items-start justify-between gap-2">
@@ -1195,6 +1245,11 @@
       return;
     }
 
+    const mr = Store.state.marketRates || {};
+    const penUsdRate = Number(mr.penAsk) || Number(mr.penBid) || 3.5;
+    const eurUsdRate = Number(mr.eurAsk) || Number(mr.eurBid) || 0.94;
+    const vesCostRate = Number(Store.state.settings.costRate) || Number(mr.binance) || 58.2;
+
     container.innerHTML = clients.map((c) => {
       // Calcular volumen y deuda del cliente
       let ops = 0;
@@ -1205,9 +1260,25 @@
         if (tx.status === 'anulado' || tx.kind !== 'remesa') return;
         if (tx.clientId === c.id || tx.clientName.toLowerCase() === c.name.toLowerCase()) {
           ops++;
-          volUsd += tx.currencyIn === 'VES' ? tx.amountOut : tx.amountIn;
-          if (!tx.collected && tx.currencyIn !== 'VES') {
-            debtUsd += tx.amountIn + (tx.feeUsd || 0);
+          if (tx.currencyIn === 'VES') {
+            volUsd += tx.amountOut;
+          } else if (tx.currencyIn === 'PEN') {
+            volUsd += (tx.amountIn || 0) / penUsdRate;
+          } else if (tx.currencyIn === 'EUR') {
+            volUsd += (tx.amountIn || 0) / eurUsdRate;
+          } else {
+            volUsd += tx.amountIn;
+          }
+          if (!tx.collected) {
+            if (tx.currencyIn === 'VES') {
+              debtUsd += (tx.amountIn || 0) / vesCostRate;
+            } else if (tx.currencyIn === 'PEN') {
+              debtUsd += (tx.amountIn || 0) / penUsdRate;
+            } else if (tx.currencyIn === 'EUR') {
+              debtUsd += (tx.amountIn || 0) / eurUsdRate;
+            } else {
+              debtUsd += tx.amountIn + (tx.feeUsd || 0);
+            }
           }
         }
       });
@@ -1265,7 +1336,7 @@
     const accOut = Store.getAccount(tx.accountOutId);
     const bizName = Store.state.settings.businessName;
 
-    const totalClientPaid = tx.kind === 'remesa' && tx.currencyIn !== 'VES' && tx.currencyIn !== 'PEN'
+    const totalClientPaid = tx.kind === 'remesa' && tx.currencyIn !== 'VES' && tx.currencyIn !== 'PEN' && tx.currencyIn !== 'EUR'
       ? tx.amountIn + (tx.feeUsd || 0)
       : tx.amountIn;
 
@@ -1403,7 +1474,7 @@
               </div>` : ''}
               <div class="flex justify-between">
                 <span class="text-light-on-surface-muted">Tasa aplicada</span>
-                <span class="font-mono text-mono-md text-light-on-surface tabular-nums">${fmtNum(tx.sellRate)} VES</span>
+                <span class="font-mono text-mono-md text-light-on-surface tabular-nums">${fmtNum(tx.sellRate)} ${escapeHtml(tx.currencyOut || 'VES')}</span>
               </div>
               <div class="flex justify-between pt-2 border-t border-light-outline">
                 <span class="font-title text-title-md text-light-on-surface">Monto acreditado</span>
@@ -1443,7 +1514,7 @@
         `Cliente: ${tx.clientName}`,
         `Destino: ${tx.recipientInfo}`,
         `Monto recibido: *${fmtCurrency(totalClientPaid, tx.currencyIn)}*`,
-        `Tasa aplicada: ${fmtNum(tx.sellRate)} VES`,
+        `Tasa aplicada: ${fmtNum(tx.sellRate)} ${tx.currencyOut || 'VES'}`,
         `Total acreditado: *${fmtCurrency(tx.amountOut, tx.currencyOut)}*`,
         `Referencia pago: *${tx.refOut || 'En proceso'}*`,
         `Estado: ${tx.paidOut ? 'Pagado / Completado' : 'En proceso de dispersión'}`
@@ -1693,10 +1764,11 @@
     const filterByCurr = (a, c) => {
       if (c === 'VES') return a.currency === 'VES';
       if (c === 'PEN') return a.currency === 'PEN';
+      if (c === 'EUR') return a.currency === 'EUR';
       return a.currency === 'USD' || a.currency === 'USDT';
     };
     if (mode === 'collect') {
-      const amt = (tx.currencyIn === 'VES' || tx.currencyIn === 'PEN') ? tx.amountIn : tx.amountIn + (tx.feeUsd || 0);
+      const amt = (tx.currencyIn === 'VES' || tx.currencyIn === 'PEN' || tx.currencyIn === 'EUR') ? tx.amountIn : tx.amountIn + (tx.feeUsd || 0);
       document.getElementById('settle-title').textContent = 'Registrar cobro de cliente';
       document.getElementById('settle-desc').textContent =
         `Confirmar entrada de ${fmtCurrency(amt, tx.currencyIn)} de ${tx.clientName} (#${tx.id}).`;
@@ -2312,6 +2384,11 @@
         document.getElementById('cli-account')?.focus();
         return;
       }
+      if (methodVal === 'Bizum' && accountVal.length !== 9) {
+        showToast('El móvil de Bizum debe tener 9 dígitos.');
+        document.getElementById('cli-account')?.focus();
+        return;
+      }
       if (methodVal === 'Transferencia' && accountVal.length < 13) {
         showToast('El número de cuenta debe tener entre 13 y 20 dígitos.');
         document.getElementById('cli-account')?.focus();
@@ -2374,6 +2451,10 @@
           el.textContent = `Tasa: ${fmtNum(inVal / outVal)} PEN/${accOut.currency}`;
         } else if (accOut.currency === 'PEN' && accIn.currency !== 'PEN') {
           el.textContent = `Tasa: ${fmtNum(outVal / inVal)} PEN/${accIn.currency}`;
+        } else if (accIn.currency === 'EUR' && accOut.currency !== 'EUR') {
+          el.textContent = `Tasa: ${fmtNum(inVal / outVal)} EUR/${accOut.currency}`;
+        } else if (accOut.currency === 'EUR' && accIn.currency !== 'EUR') {
+          el.textContent = `Tasa: ${fmtNum(outVal / inVal)} EUR/${accIn.currency}`;
         } else {
           el.textContent = 'Traspaso misma divisa';
         }
