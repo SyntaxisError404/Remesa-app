@@ -422,7 +422,7 @@
                 <span id="dolarapi-updated-label"
                   class="font-body text-[11px] text-light-on-surface-muted tabular-nums whitespace-nowrap">Sincronizando...</span>
                 <button type="button" data-action="sync-rates" title="Actualizar tasas ahora"
-                  aria-label="Actualizar tasas DolarApi"
+                  aria-label="Actualizar tasas del día"
                   class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-light-surface hover:bg-brand-orange-tint text-brand-orange-text border border-light-outline transition-colors">
                   <span id="icon-refresh-dolarapi" class="material-symbols-outlined text-[16px]">sync</span>
                 </button>
@@ -1087,74 +1087,72 @@
             <!-- Configuración de Tasas y Meta -->
             <form id="form-settings"
               class="bg-light-surface-card border border-light-outline rounded-lg p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
-              <div class="flex items-center justify-between">
-                <h2 class="font-title text-title-md text-light-on-surface">Tasas de trabajo y negocio</h2>
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="font-title text-title-md text-light-on-surface">Tasas y configuración</h2>
                 <button type="button" data-action="sync-rates"
-                  class="inline-flex items-center gap-1 font-label text-label-sm text-brand-orange-text bg-brand-orange-tint hover:bg-brand-orange hover:text-light-on-primary px-2.5 py-1 rounded-full transition-colors">
+                  class="inline-flex items-center gap-1.5 font-label text-label-sm text-brand-orange-text bg-brand-orange-tint hover:bg-brand-orange hover:text-light-on-primary px-3 py-1.5 rounded-full transition-colors shrink-0">
                   <span class="material-symbols-outlined text-[15px]">sync</span>
-                  <span>DolarApi</span>
+                  <span>Actualizar</span>
                 </button>
               </div>
 
-              <label class="flex flex-col gap-1">
-                <span class="font-label text-label-sm text-light-on-surface-muted">Modo de actualización (DolarApi
-                  Venezuela)</span>
+              <label class="flex flex-col gap-1.5">
+                <span class="font-label text-label-sm text-light-on-surface-muted">Modo de tasas</span>
                 <select id="set-auto-rate-mode"
-                  class="w-full bg-light-surface border border-light-outline rounded-md px-3 py-2 font-body text-body-sm text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
-                  <option value="bcv_paralelo">Automático siempre: Cliente = BCV Oficial · Costo = Paralelo</option>
-                  <option value="paralelo_spread">Automático siempre: Costo = Paralelo · Cliente = Paralelo - %</option>
-                  <option value="manual">Manual: Fijar mis propias tasas sin sobrescribir</option>
+                  class="w-full bg-light-surface border border-light-outline rounded-lg pl-3 pr-9 py-2.5 font-body text-body-sm text-light-on-surface truncate focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
+                  <option value="bcv_paralelo">Automático (BCV y Paralelo)</option>
+                  <option value="paralelo_spread">Automático (Paralelo menos %)</option>
+                  <option value="manual">Manual (Fijar tasas propias)</option>
                 </select>
               </label>
 
-              <label id="wrap-auto-spread" hidden class="flex flex-col gap-1">
-                <span class="font-label text-label-sm text-light-on-surface-muted">Descuento % sobre Paralelo para Tasa
-                  Cliente</span>
+              <label id="wrap-auto-spread" hidden class="flex flex-col gap-1.5">
+                <span class="font-label text-label-sm text-light-on-surface-muted">Descuento % sobre Paralelo</span>
                 <input id="set-auto-spread" type="number" step="0.1" min="0" max="80" value="5.0"
-                  class="w-full bg-light-surface border border-light-outline rounded-md px-3 py-2 font-mono text-mono-md text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
+                  class="w-full bg-light-surface border border-light-outline rounded-lg px-3 py-2.5 font-mono text-mono-md text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
               </label>
 
-              <p id="settings-dolarapi-info"
-                class="font-body text-[12px] text-light-on-surface-muted bg-light-surface px-3 py-2 rounded-md">
-                Conectado a ve.dolarapi.com para mantener las tasas del día siempre actualizadas.
-              </p>
+              <div id="settings-dolarapi-info"
+                class="font-body text-[12px] text-light-on-surface-muted bg-light-surface border border-light-outline px-3 py-2 rounded-lg tabular-nums">
+                Sincronizando tasas del día...
+              </div>
 
-              <div class="grid grid-cols-2 gap-gutter-sm">
-                <label class="flex flex-col gap-1">
-                  <span class="font-label text-label-sm text-light-on-surface-muted">Tasa Cliente (VES/USD)</span>
+              <div class="grid grid-cols-2 gap-3">
+                <label class="flex flex-col gap-1 min-w-0">
+                  <span class="font-label text-label-sm text-light-on-surface-muted truncate">Tasa Cliente (Bs)</span>
                   <input id="set-sell-rate" type="number" step="0.01" required
-                    class="w-full bg-light-surface border border-light-outline rounded-md px-3 py-2 font-mono text-mono-md text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
+                    class="w-full bg-light-surface border border-light-outline rounded-lg px-3 py-2.5 font-mono text-mono-md text-light-on-surface tabular-nums focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
                 </label>
-                <label class="flex flex-col gap-1">
-                  <span class="font-label text-label-sm text-light-on-surface-muted">Costo USDT (VES/USD)</span>
+                <label class="flex flex-col gap-1 min-w-0">
+                  <span class="font-label text-label-sm text-light-on-surface-muted truncate">Costo USDT (Bs)</span>
                   <input id="set-cost-rate" type="number" step="0.01" required
-                    class="w-full bg-light-surface border border-light-outline rounded-md px-3 py-2 font-mono text-mono-md text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
+                    class="w-full bg-light-surface border border-light-outline rounded-lg px-3 py-2.5 font-mono text-mono-md text-light-on-surface tabular-nums focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
                 </label>
               </div>
 
-              <div class="grid grid-cols-2 gap-gutter-sm">
-                <label class="flex flex-col gap-1">
-                  <span class="font-label text-label-sm text-light-on-surface-muted">Comisión fija ($ USD)</span>
+              <div class="grid grid-cols-2 gap-3">
+                <label class="flex flex-col gap-1 min-w-0">
+                  <span class="font-label text-label-sm text-light-on-surface-muted truncate">Comisión fija ($)</span>
                   <input id="set-default-fee" type="number" step="0.01" min="0"
-                    class="w-full bg-light-surface border border-light-outline rounded-md px-3 py-2 font-mono text-mono-md text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
+                    class="w-full bg-light-surface border border-light-outline rounded-lg px-3 py-2.5 font-mono text-mono-md text-light-on-surface tabular-nums focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
                 </label>
-                <label class="flex flex-col gap-1">
-                  <span class="font-label text-label-sm text-light-on-surface-muted">Meta diaria ($ USD)</span>
+                <label class="flex flex-col gap-1 min-w-0">
+                  <span class="font-label text-label-sm text-light-on-surface-muted truncate">Meta diaria ($)</span>
                   <input id="set-daily-goal" type="number" step="1" min="1"
-                    class="w-full bg-light-surface border border-light-outline rounded-md px-3 py-2 font-mono text-mono-md text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
+                    class="w-full bg-light-surface border border-light-outline rounded-lg px-3 py-2.5 font-mono text-mono-md text-light-on-surface tabular-nums focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
                 </label>
               </div>
 
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm pt-1 border-t border-light-outline">
-                <label class="flex flex-col gap-1">
-                  <span class="font-label text-label-sm text-light-on-surface-muted">Nombre en recibos</span>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-light-outline">
+                <label class="flex flex-col gap-1 min-w-0">
+                  <span class="font-label text-label-sm text-light-on-surface-muted truncate">Nombre en recibos</span>
                   <input id="set-biz-name" type="text" required
-                    class="w-full bg-light-surface border border-light-outline rounded-md px-3 py-2 font-body text-body-md text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
+                    class="w-full bg-light-surface border border-light-outline rounded-lg px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
                 </label>
-                <label class="flex flex-col gap-1">
-                  <span class="font-label text-label-sm text-light-on-surface-muted">Operador responsable</span>
+                <label class="flex flex-col gap-1 min-w-0">
+                  <span class="font-label text-label-sm text-light-on-surface-muted truncate">Operador</span>
                   <input id="set-op-name" type="text" required
-                    class="w-full bg-light-surface border border-light-outline rounded-md px-3 py-2 font-body text-body-md text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
+                    class="w-full bg-light-surface border border-light-outline rounded-lg px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
                 </label>
               </div>
 
@@ -1604,7 +1602,7 @@
   <!-- Scripts de la Aplicación (sin CORS en file://) -->
   <script src="js/data.js?v=2"></script>
   <script src="js/store.js?v=2"></script>
-  <script src="js/app.js?v=6"></script>
+  <script src="js/app.js?v=7"></script>
 </body>
 
 </html>

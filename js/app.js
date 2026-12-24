@@ -268,7 +268,7 @@
     if (dot && lbl) {
       if (mr.status === 'loading') {
         dot.className = 'w-2 h-2 rounded-full bg-warning animate-pulse shrink-0';
-        lbl.textContent = 'Actualizando DolarApi...';
+        lbl.textContent = 'Actualizando...';
       } else if (mr.status === 'live') {
         dot.className = 'w-2 h-2 rounded-full bg-success animate-pulse shrink-0';
         const refDate = mr.lastSyncAt || mr.paraleloDate || mr.oficialDate;
@@ -278,15 +278,15 @@
         lbl.textContent = `Última tasa · ${fmtDateTime(mr.lastSyncAt || mr.oficialDate)}`;
       } else {
         dot.className = 'w-2 h-2 rounded-full bg-error shrink-0';
-        lbl.textContent = 'Sin conexión a DolarApi';
+        lbl.textContent = 'Sin conexión';
       }
     }
 
     if (settingsInfo) {
       if (bcv > 0 || par > 0) {
-        settingsInfo.textContent = `DolarApi al día — BCV: ${fmtNum(bcv)} Bs · Paralelo: ${fmtNum(par)} Bs (${fmtDateTime(mr.oficialDate || mr.lastSyncAt)}).`;
+        settingsInfo.textContent = `Referencia del día — BCV: ${fmtNum(bcv)} Bs · Paralelo: ${fmtNum(par)} Bs`;
       } else {
-        settingsInfo.textContent = 'Consultando cotización oficial y paralelo en ve.dolarapi.com...';
+        settingsInfo.textContent = 'Consultando tasa oficial y paralelo del día...';
       }
     }
   }
@@ -321,9 +321,9 @@
 
       if (showNotice) {
         if (updated) {
-          showToast(`DolarApi actualizado: BCV ${fmtNum(updated.oficial)} · Paralelo ${fmtNum(updated.paralelo)} Bs`);
+          showToast(`Tasas actualizadas: BCV ${fmtNum(updated.oficial)} · Paralelo ${fmtNum(updated.paralelo)} Bs`);
         } else {
-          showToast('No se pudo conectar con DolarApi en este momento.');
+          showToast('No se pudieron actualizar las tasas en este momento.');
         }
       }
     } finally {
