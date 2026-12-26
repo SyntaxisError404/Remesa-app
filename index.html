@@ -744,7 +744,7 @@
           </div>
         </header>
 
-        <form id="form-remittance"
+        <form id="form-remittance" novalidate
           class="px-page-margin lg:px-0 flex flex-col gap-gutter-lg max-w-2xl lg:mx-auto w-full">
 
           <!-- PASO 1: Dirección, Montos, Tasas y Ganancia -->
@@ -997,12 +997,12 @@
               class="bg-light-surface-card border border-light-outline rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
                 <label class="flex flex-col gap-1">
-                  <span class="font-label text-label-md text-light-on-surface">Referencia cobro (solo números)</span>
+                  <span id="reg-ref-in-label" class="font-label text-label-md text-light-on-surface">Referencia cobro (requerida)</span>
                   <input id="reg-ref-in" type="text" inputmode="numeric" data-digits-only="0" placeholder="Ej. 88412093"
                     class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-mono text-mono-md text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
                 </label>
                 <label class="flex flex-col gap-1">
-                  <span class="font-label text-label-md text-light-on-surface">Referencia pago (solo números)</span>
+                  <span id="reg-ref-out-label" class="font-label text-label-md text-light-on-surface">Referencia pago (requerida)</span>
                   <input id="reg-ref-out" type="text" inputmode="numeric" data-digits-only="0" placeholder="Ej. 00921845"
                     class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-mono text-mono-md text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
                 </label>
@@ -1982,8 +1982,8 @@
 
   <!-- Scripts de la Aplicación (sin CORS en file://) -->
   <script src="js/data.js?v=5"></script>
-  <script src="js/store.js?v=9"></script>
-  <script src="js/app.js?v=26"></script>
+  <script src="js/store.js?v=10"></script>
+  <script src="js/app.js?v=27"></script>
 </body>
 
 </html>

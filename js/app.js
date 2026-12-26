@@ -283,7 +283,7 @@
       if (limit > 0 && el.value.length >= limit && selLen === 0) {
         e.preventDefault();
       }
-    });
+    }, true);
 
     document.addEventListener('input', (e) => {
       const el = e.target.closest('[data-digits-only]');
@@ -294,7 +294,7 @@
       if (el.value !== clean) {
         el.value = clean;
       }
-    });
+    }, true);
   }
 
   function syncClientAccountRules() {
@@ -1038,6 +1038,11 @@
       `${fmtCurrency(inAmt, inCurr)} → ${fmtCurrency(calc.amountOut, outCurr)}`;
     document.getElementById('reg-summary-accounts').textContent =
       `Entra: ${accIn ? accIn.name : '-'} · Sale: ${accOut ? accOut.name : '-'} · Ganancia: ${sign}$${fmtNum(Math.abs(calc.profitUsd))}`;
+
+    const refInLbl = document.getElementById('reg-ref-in-label');
+    const refOutLbl = document.getElementById('reg-ref-out-label');
+    if (refInLbl) refInLbl.textContent = collected ? 'Referencia cobro (requerida)' : 'Referencia cobro (opcional · por cobrar)';
+    if (refOutLbl) refOutLbl.textContent = paidOut ? 'Referencia pago (requerida)' : 'Referencia pago (opcional · por pagar)';
   }
 
   function renderRegisterClientsList() {
@@ -1074,34 +1079,66 @@
       .join('');
   }
 
-  function setRegisterStep(step) {
-    if (step > 1) {
+  function validateRegisterUpTo(maxStep) {
+    const fail = (stepToShow, fieldId, msg) => {
+      showRegisterPanel(stepToShow);
+      showToast(msg);
+      const el = document.getElementById(fieldId);
+      if (el) {
+        el.focus();
+        el.classList.add('ring-2', 'ring-error');
+        setTimeout(() => el.classList.remove('ring-2', 'ring-error'), 1800);
+      }
+      return false;
+    };
+
+    if (maxStep >= 1) {
       const amt = parseMoney(document.getElementById('reg-amount-in').value);
-      if (amt <= 0) {
-        showToast('Ingresa un monto mayor a cero.');
-        return;
-      }
-    }
-    if (step > 2) {
-      const cname = document.getElementById('reg-client-name').value.trim();
-      const rinfo = document.getElementById('reg-recipient-info').value.trim();
-      if (!cname || !rinfo) {
-        showToast('Completa el nombre del cliente y los datos de entrega.');
-        setRegisterStep(2);
-        return;
-      }
+      if (amt <= 0) return fail(1, 'reg-amount-in', 'Ingresa un monto recibido mayor a cero.');
+      const sellRate = parseMoney(document.getElementById('reg-sell-rate').value);
+      if (sellRate <= 0) return fail(1, 'reg-sell-rate', 'Ingresa la tasa al cliente mayor a cero.');
+      const costRate = parseMoney(document.getElementById('reg-cost-rate').value);
+      if (costRate <= 0) return fail(1, 'reg-cost-rate', 'Ingresa la tasa de costo mayor a cero.');
     }
 
-    if (step > 3) {
+    if (maxStep >= 2) {
+      const cname = document.getElementById('reg-client-name').value.trim();
+      if (!cname) return fail(2, 'reg-client-name', 'Completa el nombre del cliente.');
+      const rinfo = document.getElementById('reg-recipient-info').value.trim();
+      if (!rinfo) return fail(2, 'reg-recipient-info', 'Completa los datos del destinatario y cuenta de entrega.');
+    }
+
+    if (maxStep >= 3) {
+      const meta = getPairMeta(document.getElementById('reg-direction').value);
       const accInId = document.getElementById('reg-account-in').value;
       const accOutId = document.getElementById('reg-account-out').value;
-      if (!accInId || !accOutId) {
-        showToast('Agrega al menos tus cuentas de entrada y salida antes de continuar.');
-        setRegisterStep(3);
-        return;
+      const accIn = Store.getAccount(accInId);
+      const accOut = Store.getAccount(accOutId);
+      if (!accIn || accIn.currency !== meta.inUnit) {
+        return fail(3, 'reg-account-in', `Selecciona o crea una cuenta de entrada en ${meta.inUnit}.`);
+      }
+      if (!accOut || accOut.currency !== meta.outUnit) {
+        return fail(3, 'reg-account-out', `Selecciona o crea una cuenta de salida en ${meta.outUnit}.`);
       }
     }
 
+    if (maxStep >= 4) {
+      const collected = document.getElementById('reg-collected').checked;
+      const paidOut = document.getElementById('reg-paid-out').checked;
+      const refIn = document.getElementById('reg-ref-in').value.trim();
+      const refOut = document.getElementById('reg-ref-out').value.trim();
+      if (collected && !refIn) {
+        return fail(4, 'reg-ref-in', 'Ingresa la referencia del cobro (o desmarca "¿Ya recibiste este cobro?").');
+      }
+      if (paidOut && !refOut) {
+        return fail(4, 'reg-ref-out', 'Ingresa la referencia del pago (o desmarca "¿Ya enviaste el pago?").');
+      }
+    }
+
+    return true;
+  }
+
+  function showRegisterPanel(step) {
     UIState.regStep = Math.max(1, Math.min(4, step));
     document.querySelectorAll('.reg-panel').forEach((panel, idx) => {
       panel.hidden = idx + 1 !== UIState.regStep;
@@ -1117,6 +1154,14 @@
     document.getElementById('btn-reg-submit').hidden = UIState.regStep !== 4;
     document.getElementById('btn-reg-next-label').textContent = regStepLabels[UIState.regStep - 1];
     updateRegisterCalculation();
+  }
+
+  function setRegisterStep(step) {
+    const target = Math.max(1, Math.min(4, step));
+    if (target > 1 && !validateRegisterUpTo(target - 1)) {
+      return;
+    }
+    showRegisterPanel(target);
   }
 
   // ---- VISTA 3: Cajas, Bancos y Cuentas por Cobrar / Pagar ----
@@ -1660,9 +1705,15 @@
         `Estado: ${tx.paidOut ? 'Pagado / Completado' : 'En proceso de dispersión'}`
       ].join('\n');
 
-      navigator.clipboard.writeText(text).then(() => {
-        showToast('Comprobante copiado listo para pegar en WhatsApp.');
-      });
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast('Comprobante copiado listo para pegar en WhatsApp.');
+        }).catch(() => {
+          prompt('Copia el comprobante:', text);
+        });
+      } else {
+        prompt('Copia el comprobante:', text);
+      }
     });
   }
 
@@ -1739,7 +1790,7 @@
 
     document.getElementById('audit-inputs-usd').innerHTML = usdAccs.length
       ? usdAccs.map(buildRow).join('')
-      : `<div class="bg-light-surface border border-light-outline rounded-lg p-gutter-md text-body-sm text-light-on-surface-muted">No hay cuentas USD/USDT registradas para arquear.</div>`;
+      : `<div class="bg-light-surface border border-light-outline rounded-lg p-gutter-md text-body-sm text-light-on-surface-muted">No hay cuentas en USD, USDT, EUR, PEN, COP, CRC ni CLP registradas para arquear.</div>`;
     document.getElementById('audit-inputs-ves').innerHTML = vesAccs.length
       ? vesAccs.map(buildRow).join('')
       : `<div class="bg-light-surface border border-light-outline rounded-lg p-gutter-md text-body-sm text-light-on-surface-muted">No hay cuentas VES registradas para arquear.</div>`;
@@ -2455,6 +2506,10 @@
         const acc = Store.getAccount(deleteAccBtn.dataset.deleteAcc);
         if (acc && confirm(`¿Eliminar la cuenta "${acc.name}"?`)) {
           Store.deleteAccount(acc.id);
+          if (UIState.activeHistoryAccId === acc.id) {
+            UIState.activeHistoryAccId = null;
+            closeModal('modal-account-history');
+          }
           syncRegisterAccountOptions();
           showToast(`Cuenta ${acc.name} eliminada.`);
         }
@@ -2530,9 +2585,19 @@
 
     document.getElementById('btn-calc-to-form')?.addEventListener('click', () => {
       const direction = document.getElementById('calc-direction')?.value || 'USD_TO_VES';
-      const amountIn = parseMoney(document.getElementById('calc-send').value) || 100;
-      const sellRate = parseMoney(document.getElementById('calc-sell-rate').value) || Store.state.settings.sellRate;
-      const costRate = parseMoney(document.getElementById('calc-cost-rate').value) || Store.state.settings.costRate;
+      const meta = getPairMeta(direction);
+      const amountIn = parseMoney(document.getElementById('calc-send').value);
+      const sellRate = parseMoney(document.getElementById('calc-sell-rate').value) || meta.defaultSell;
+      const costRate = parseMoney(document.getElementById('calc-cost-rate').value) || meta.defaultCost;
+      if (amountIn <= 0) {
+        showToast('Ingresa un monto en el simulador antes de asentar.');
+        document.getElementById('calc-send')?.focus();
+        return;
+      }
+      if (sellRate <= 0 || costRate <= 0) {
+        showToast('Completa la tasa al cliente y de costo antes de asentar.');
+        return;
+      }
       navigateTo('registrar', {
         resetForm: true,
         prefill: { direction, amountIn, sellRate, costRate },
@@ -2560,6 +2625,12 @@
       document.getElementById(id)?.addEventListener('input', updateRegisterCalculation);
       document.getElementById(id)?.addEventListener('change', updateRegisterCalculation);
     });
+    document.getElementById('reg-client-name')?.addEventListener('input', () => {
+      const cli = UIState.selectedClientId ? Store.getClient(UIState.selectedClientId) : null;
+      if (cli && document.getElementById('reg-client-name').value.trim() !== cli.name) {
+        UIState.selectedClientId = null;
+      }
+    });
     document.getElementById('reg-client-search')?.addEventListener('input', renderRegisterClientsList);
 
     document.getElementById('btn-reg-prev')?.addEventListener('click', () => setRegisterStep(UIState.regStep - 1));
@@ -2567,6 +2638,13 @@
 
     document.getElementById('form-remittance')?.addEventListener('submit', (e) => {
       e.preventDefault();
+      if (UIState.regStep < 4) {
+        setRegisterStep(UIState.regStep + 1);
+        return;
+      }
+      if (!validateRegisterUpTo(4)) {
+        return;
+      }
       try {
         const tx = Store.recordRemittance({
           direction: document.getElementById('reg-direction').value,
@@ -2589,7 +2667,7 @@
         UIState.previousView = 'inicio';
         navigateTo('detalle', { txId: tx.id });
       } catch (err) {
-        alert(err.message);
+        showToast(err.message);
       }
     });
 
@@ -2689,8 +2767,14 @@
     // Modal Nueva Cuenta Submit
     document.getElementById('form-account')?.addEventListener('submit', (e) => {
       e.preventDefault();
+      const accName = document.getElementById('acc-name').value.trim();
+      if (!accName) {
+        showToast('Escribe el nombre de la cuenta.');
+        document.getElementById('acc-name')?.focus();
+        return;
+      }
       const acc = Store.addAccount({
-        name: document.getElementById('acc-name').value,
+        name: accName,
         currency: document.getElementById('acc-currency').value,
         balance: parseMoney(document.getElementById('acc-balance').value),
         holder: document.getElementById('acc-holder').value,
@@ -2734,18 +2818,30 @@
 
     document.getElementById('form-exchange')?.addEventListener('submit', (e) => {
       e.preventDefault();
+      const outId = document.getElementById('ex-account-out').value;
+      const inId = document.getElementById('ex-account-in').value;
+      const outVal = parseMoney(document.getElementById('ex-amount-out').value);
+      const inVal = parseMoney(document.getElementById('ex-amount-in').value);
+      if (outId === inId) {
+        showToast('La cuenta de origen y destino deben ser distintas.');
+        return;
+      }
+      if (outVal <= 0 || inVal <= 0) {
+        showToast('Ingresa montos mayores a cero en ambas cuentas.');
+        return;
+      }
       try {
         Store.recordExchange({
-          accountOutId: document.getElementById('ex-account-out').value,
-          amountOut: parseMoney(document.getElementById('ex-amount-out').value),
-          accountInId: document.getElementById('ex-account-in').value,
-          amountIn: parseMoney(document.getElementById('ex-amount-in').value),
+          accountOutId: outId,
+          amountOut: outVal,
+          accountInId: inId,
+          amountIn: inVal,
           reference: document.getElementById('ex-ref').value
         });
         closeModal('modal-exchange');
         showToast('Fondeo registrado y saldos actualizados.');
       } catch (err) {
-        alert(err.message);
+        showToast(err.message);
       }
     });
 
@@ -2764,6 +2860,17 @@
       if (!acc) return;
       const mode = document.getElementById('adj-mode').value;
       const amt = parseMoney(document.getElementById('adj-amount').value);
+      const reason = document.getElementById('adj-reason').value.trim();
+      if (mode !== 'fijar' && amt <= 0) {
+        showToast('Ingresa un monto mayor a cero.');
+        document.getElementById('adj-amount')?.focus();
+        return;
+      }
+      if (!reason) {
+        showToast('Escribe el motivo o detalle del movimiento.');
+        document.getElementById('adj-reason')?.focus();
+        return;
+      }
       let newBalance = acc.balance;
       let category = 'ajuste';
       if (mode === 'gasto_personal') {
@@ -2783,7 +2890,7 @@
       const tx = Store.adjustAccountBalance({
         accountId: acc.id,
         newBalance,
-        reason: document.getElementById('adj-reason').value,
+        reason,
         isOperationalExpense: document.getElementById('adj-is-profit').checked,
         category
       });
@@ -2792,6 +2899,8 @@
         showToast(mode === 'gasto_personal'
           ? `Gasto personal anotado en ${acc.name}.`
           : `Saldo de ${acc.name} actualizado.`);
+      } else {
+        showToast('El saldo indicado ya coincide con el saldo actual.');
       }
     });
 
@@ -2801,7 +2910,16 @@
       const txId = document.getElementById('settle-tx-id').value;
       const mode = document.getElementById('settle-type').value;
       const accId = document.getElementById('settle-account').value;
-      const ref = document.getElementById('settle-ref').value;
+      const ref = document.getElementById('settle-ref').value.trim();
+      if (!accId) {
+        showToast('Primero crea una cuenta en la moneda de esta operación.');
+        return;
+      }
+      if (!ref) {
+        showToast('Ingresa el número de referencia del pago.');
+        document.getElementById('settle-ref')?.focus();
+        return;
+      }
 
       try {
         if (mode === 'collect') {
@@ -2813,7 +2931,7 @@
         }
         closeModal('modal-settle');
       } catch (err) {
-        alert(err.message);
+        showToast(err.message);
       }
     });
 
@@ -2908,7 +3026,8 @@
             accountId: acc.id,
             newBalance: realVal,
             reason: 'Ajuste automático por arqueo de cierre de caja',
-            isOperationalExpense: true
+            isOperationalExpense: true,
+            category: 'ajuste'
           });
           adjustedCount++;
         }
@@ -2977,8 +3096,8 @@
         `Operaciones hoy: ${metrics.periodOpsCount}`,
         `Volumen operado: $${fmtNum(metrics.periodVolumeUsd)} USD`,
         `Ganancia estimada: ${fmtSignedUsd(metrics.periodProfitUsd)}`,
-        `Por cobrar: $${fmtNum(metrics.receivableUsd)} USD`,
-        `Por pagar: ${fmtNum(metrics.payableVes)} VES`,
+        ...Object.entries(metrics.receivablesByCurrency || {}).filter(([, v]) => v > 0).map(([c, v]) => `Por cobrar (${c}): ${fmtCurrency(v, c)}`),
+        ...Object.entries(metrics.payablesByCurrency || {}).filter(([, v]) => v > 0).map(([c, v]) => `Por pagar (${c}): ${fmtCurrency(v, c)}`),
         `--------------------------`,
         `Saldos en cuentas:`
       ];

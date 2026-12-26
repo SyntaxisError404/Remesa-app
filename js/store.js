@@ -220,7 +220,15 @@
       if (!jsonObj || !Array.isArray(jsonObj.accounts) || !Array.isArray(jsonObj.transactions)) {
         throw new Error('El archivo no tiene una estructura contable válida.');
       }
-      this.state = jsonObj;
+      const defaults = window.RemesApp.getDefaultState();
+      this.state = {
+        ...defaults,
+        ...jsonObj,
+        settings: { ...defaults.settings, ...(jsonObj.settings || {}) },
+        marketRates: { ...defaults.marketRates, ...(jsonObj.marketRates || {}) },
+        clients: Array.isArray(jsonObj.clients) ? jsonObj.clients : [],
+        closures: Array.isArray(jsonObj.closures) ? jsonObj.closures : []
+      };
       this.notify();
     },
 
