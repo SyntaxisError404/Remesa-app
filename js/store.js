@@ -715,7 +715,44 @@
       this.notify();
     },
 
-    adjustAccountBalance({ accountId, newBalance, reason, isOperationalExpense }) {
+    getAccountHistory(accountId) {
+      const txs = this.state.transactions.filter(
+        (t) => t.accountInId === accountId || t.accountOutId === accountId
+      );
+      let totalIn = 0;
+      let totalOut = 0;
+      let totalPersonalOut = 0;
+      let activeCount = 0;
+
+      txs.forEach((tx) => {
+        if (tx.status === 'anulado') return;
+        activeCount++;
+        if (tx.accountInId === accountId && (tx.kind !== 'remesa' || tx.collected)) {
+          const isDollarIn = tx.currencyIn === 'USD' || tx.currencyIn === 'USDT';
+          const inAmt = tx.kind === 'remesa' && isDollarIn
+            ? round2((Number(tx.amountIn) || 0) + (Number(tx.feeUsd) || 0))
+            : round2(Number(tx.amountIn) || 0);
+          totalIn += inAmt;
+        }
+        if (tx.accountOutId === accountId && (tx.kind !== 'remesa' || tx.paidOut)) {
+          const outAmt = round2(Number(tx.amountOut) || 0);
+          totalOut += outAmt;
+          if (tx.expenseCategory === 'gasto_personal') {
+            totalPersonalOut += outAmt;
+          }
+        }
+      });
+
+      return {
+        transactions: txs,
+        totalIn: round2(totalIn),
+        totalOut: round2(totalOut),
+        totalPersonalOut: round2(totalPersonalOut),
+        activeCount
+      };
+    },
+
+    adjustAccountBalance({ accountId, newBalance, reason, isOperationalExpense, category }) {
       const acc = this.getAccount(accountId);
       if (!acc) throw new Error('Cuenta no encontrada');
 
@@ -727,6 +764,10 @@
       const rates = getUsdRateMap(this.state.marketRates || {}, this.state.settings || {});
       const costRate = rates.VES;
 
+      const resolvedCategory = category || (diff < 0
+        ? (isOperationalExpense ? 'gasto_operativo' : 'gasto_personal')
+        : 'ingreso');
+
       let profitUsd = 0;
       let profitVes = 0;
       if (isOperationalExpense) {
@@ -735,30 +776,40 @@
         profitVes = acc.currency === 'VES' ? diff : round2(profitUsd * costRate);
       }
 
+      let label = diff > 0 ? `Ingreso / Abono en ${acc.name}` : `Egreso / Ajuste en ${acc.name}`;
+      if (resolvedCategory === 'gasto_personal') {
+        label = `Gasto personal (${acc.name})`;
+      } else if (resolvedCategory === 'gasto_operativo') {
+        label = `Gasto operativo (${acc.name})`;
+      } else if (resolvedCategory === 'ajuste') {
+        label = `Ajuste de saldo (${acc.name})`;
+      }
+
       const tx = {
         id: 'AJ-' + Math.floor(10000 + Math.random() * 90000),
         kind: 'ajuste',
+        expenseCategory: resolvedCategory,
         createdAt: new Date().toISOString().slice(0, 19),
         clientId: null,
-        clientName: diff > 0 ? `Ingreso / Ajuste en ${acc.name}` : `Egreso / Ajuste en ${acc.name}`,
+        clientName: label,
         recipientInfo: reason || 'Ajuste manual de saldo en caja/banco',
         amountIn: diff > 0 ? Math.abs(diff) : 0,
         currencyIn: acc.currency,
         feeUsd: 0,
         accountInId: diff > 0 ? acc.id : null,
         collected: true,
-        refIn: 'AJUSTE',
+        refIn: resolvedCategory === 'gasto_personal' ? 'PERSONAL' : 'AJUSTE',
         sellRate: costRate,
         costRate: costRate,
         amountOut: diff < 0 ? Math.abs(diff) : 0,
         currencyOut: acc.currency,
         accountOutId: diff < 0 ? acc.id : null,
         paidOut: true,
-        refOut: 'AJUSTE',
+        refOut: resolvedCategory === 'gasto_personal' ? 'PERSONAL' : 'AJUSTE',
         profitUsd,
         profitVes,
         status: 'cuadrado',
-        notes: reason || 'Ajuste contable registrado por el operador.'
+        notes: reason || 'Registro contable de cuenta.'
       };
 
       this.state.transactions.unshift(tx);

@@ -41,6 +41,8 @@
     historyQuery: '',
     clientsQuery: '',
     activeTxId: null,
+    activeHistoryAccId: null,
+    activeHistoryFilter: 'todos',
     auditStep: 1,
     auditRealBalances: {} // { [accountId]: number }
   };
@@ -481,6 +483,14 @@
   }
 
   function statusBadgeHtml(tx) {
+    if (tx.status !== 'anulado' && tx.expenseCategory === 'gasto_personal') {
+      return `
+        <span class="inline-flex items-center gap-1 bg-warning-bg text-warning px-2 py-0.5 rounded-full">
+          <span class="w-1.5 h-1.5 rounded-full bg-warning"></span>
+          <span class="font-label text-label-sm">Gasto personal</span>
+        </span>
+      `;
+    }
     const map = {
       cuadrado: { bg: 'bg-success-bg', text: 'text-success', dot: 'bg-success', label: 'Cuadrado' },
       por_cobrar: { bg: 'bg-warning-bg', text: 'text-warning', dot: 'bg-warning', label: 'Por cobrar' },
@@ -606,6 +616,10 @@
     renderClientsDirectory();
     if (UIState.currentView === 'detalle' && UIState.activeTxId) {
       renderTransactionDetail();
+    }
+    const accHistModal = document.getElementById('modal-account-history');
+    if (accHistModal && !accHistModal.hidden && UIState.activeHistoryAccId) {
+      renderAccountHistoryModal();
     }
   }
 
@@ -799,10 +813,11 @@
       subRoute = `${fmtDateTime(tx.createdAt)} · +${fmtCurrency(tx.amountIn, tx.currencyIn)}`;
     } else if (tx.kind === 'ajuste') {
       const isPos = tx.amountIn > 0;
+      const reasonTxt = tx.recipientInfo ? ` · ${escapeHtml(tx.recipientInfo)}` : '';
       primaryAmount = isPos
         ? `+${fmtCurrency(tx.amountIn, tx.currencyIn)}`
         : `-${fmtCurrency(tx.amountOut, tx.currencyOut)}`;
-      subRoute = `${fmtDateTime(tx.createdAt)} · #${escapeHtml(tx.id)}`;
+      subRoute = `${fmtDateTime(tx.createdAt)}${reasonTxt}`;
     } else {
       const inTotal = (tx.currencyIn === 'USD' || tx.currencyIn === 'USDT') ? tx.amountIn + (tx.feeUsd || 0) : tx.amountIn;
       primaryAmount = fmtCurrency(inTotal, tx.currencyIn);
@@ -1138,6 +1153,7 @@
 
     const renderAccCard = (acc) => {
       const isNeg = acc.balance < 0;
+      const hist = Store.getAccountHistory(acc.id);
       const badgeColor = acc.currency === 'VES'
         ? 'bg-brand-orange-tint text-brand-orange-text'
         : acc.currency === 'USDT' || acc.currency === 'PEN'
@@ -1154,11 +1170,15 @@
                 <h3 class="font-title text-title-md text-light-on-surface truncate">${escapeHtml(acc.name)}</h3>
                 <span class="font-mono text-[11px] px-2 py-0.5 rounded-full ${badgeColor}">${escapeHtml(acc.currency)}</span>
               </div>
-              <span class="font-body text-body-sm text-light-on-surface-muted truncate">${escapeHtml(acc.holder || acc.type)}</span>
+              <span class="font-body text-body-sm text-light-on-surface-muted truncate">${escapeHtml(acc.holder || acc.type)} · ${hist.activeCount} movs</span>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-account-history="${escapeHtml(acc.id)}" class="inline-flex items-center gap-1 font-label text-label-sm text-light-on-surface bg-light-surface hover:bg-light-outline/60 border border-light-outline px-2.5 py-1 rounded-md transition-colors">
+                <span class="material-symbols-outlined text-[15px]">history</span>
+                <span>Historial</span>
+              </button>
               <button type="button" data-adjust-acc="${escapeHtml(acc.id)}" class="font-label text-label-sm text-brand-orange-text bg-brand-orange-tint hover:bg-brand-orange hover:text-light-on-primary px-2.5 py-1 rounded-md transition-colors">
-                Ajustar
+                Gasto / Ajuste
               </button>
               <button type="button" data-delete-acc="${escapeHtml(acc.id)}" title="Eliminar cuenta" aria-label="Eliminar cuenta" class="w-7 h-7 rounded-md hover:bg-error-bg text-light-on-surface-muted hover:text-error flex items-center justify-center transition-colors">
                 <span class="material-symbols-outlined text-[17px]">delete</span>
@@ -1852,7 +1872,103 @@
     openModal('modal-exchange');
   }
 
-  function openAdjustModal(preselectedAccId) {
+  function openAccountHistoryModal(accId) {
+    UIState.activeHistoryAccId = accId;
+    UIState.activeHistoryFilter = 'todos';
+    renderAccountHistoryModal();
+    openModal('modal-account-history');
+  }
+
+  function renderAccountHistoryModal() {
+    const acc = Store.getAccount(UIState.activeHistoryAccId);
+    if (!acc) return;
+
+    const hist = Store.getAccountHistory(acc.id);
+    document.getElementById('acc-hist-title').textContent = acc.name;
+    document.getElementById('acc-hist-subtitle').textContent =
+      `${acc.currency} · ${acc.holder || acc.type || 'Cuenta'} · ${hist.activeCount} movimientos`;
+    document.getElementById('acc-hist-balance').textContent = fmtCurrency(acc.balance, acc.currency);
+    document.getElementById('acc-hist-total-in').textContent = `+${fmtCurrency(hist.totalIn, acc.currency)}`;
+    document.getElementById('acc-hist-total-out').textContent = `-${fmtCurrency(hist.totalOut, acc.currency)}`;
+    document.getElementById('acc-hist-total-personal').textContent = `-${fmtCurrency(hist.totalPersonalOut, acc.currency)}`;
+
+    document.querySelectorAll('.acc-hist-chip').forEach((chip) => {
+      const active = chip.dataset.accHistFilter === UIState.activeHistoryFilter;
+      chip.classList.toggle('bg-surface-dark', active);
+      chip.classList.toggle('text-on-surface-dark', active);
+      chip.classList.toggle('bg-light-surface', !active);
+      chip.classList.toggle('border', !active);
+      chip.classList.toggle('border-light-outline', !active);
+      chip.classList.toggle('text-light-on-surface', !active);
+    });
+
+    const filtered = hist.transactions.filter((tx) => {
+      if (UIState.activeHistoryFilter === 'gastos') return tx.kind === 'ajuste';
+      if (UIState.activeHistoryFilter === 'remesas') return tx.kind === 'remesa';
+      if (UIState.activeHistoryFilter === 'fondeos') return tx.kind === 'fondeo';
+      return true;
+    });
+
+    const listEl = document.getElementById('acc-hist-list');
+    if (!filtered.length) {
+      listEl.innerHTML = `
+        <div class="bg-light-surface border border-dashed border-light-outline rounded-lg p-6 text-center text-body-sm text-light-on-surface-muted">
+          Sin movimientos registrados en esta cuenta todavía. Puedes anotar un gasto personal o remesa cuando quieras.
+        </div>`;
+      return;
+    }
+
+    listEl.innerHTML = filtered.map((tx) => {
+      const isIn = tx.accountInId === acc.id;
+      const isVoid = tx.status === 'anulado';
+      const isDollarIn = tx.currencyIn === 'USD' || tx.currencyIn === 'USDT';
+      const amt = isIn
+        ? (tx.kind === 'remesa' && isDollarIn ? (tx.amountIn + (tx.feeUsd || 0)) : tx.amountIn)
+        : tx.amountOut;
+      const pendingNote = tx.kind === 'remesa' && ((isIn && !tx.collected) || (!isIn && !tx.paidOut))
+        ? ' (Pendiente)'
+        : '';
+
+      let typeBadge = `<span class="bg-info-bg text-info font-label text-[11px] px-2 py-0.5 rounded-full">Remesa</span>`;
+      if (isVoid) {
+        typeBadge = `<span class="bg-error-bg text-error font-label text-[11px] px-2 py-0.5 rounded-full">Anulado</span>`;
+      } else if (tx.kind === 'fondeo') {
+        typeBadge = `<span class="bg-brand-orange-tint text-brand-orange-text font-label text-[11px] px-2 py-0.5 rounded-full">Fondeo</span>`;
+      } else if (tx.expenseCategory === 'gasto_personal') {
+        typeBadge = `<span class="bg-warning-bg text-warning font-label text-[11px] px-2 py-0.5 rounded-full">Gasto personal</span>`;
+      } else if (tx.expenseCategory === 'gasto_operativo') {
+        typeBadge = `<span class="bg-error-bg text-error font-label text-[11px] px-2 py-0.5 rounded-full">Gasto remesas</span>`;
+      } else if (tx.kind === 'ajuste') {
+        typeBadge = `<span class="bg-success-bg text-success font-label text-[11px] px-2 py-0.5 rounded-full">${isIn ? 'Abono' : 'Ajuste'}</span>`;
+      }
+
+      const desc = tx.kind === 'ajuste'
+        ? (tx.recipientInfo || tx.clientName)
+        : `${tx.clientName}${tx.refOut || tx.refIn ? ` · Ref. ${isIn ? tx.refIn : tx.refOut}` : ''}`;
+
+      return `
+        <button type="button" data-open-tx-from-acc="${escapeHtml(tx.id)}" class="w-full text-left bg-light-surface border border-light-outline hover:border-brand-orange rounded-lg p-3 flex items-center justify-between gap-2 transition-colors">
+          <div class="flex flex-col gap-0.5 min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              ${typeBadge}
+              <span class="font-body text-[11px] text-light-on-surface-muted tabular-nums">${fmtDateTime(tx.createdAt)}${pendingNote}</span>
+            </div>
+            <span class="font-title text-body-md font-semibold text-light-on-surface truncate ${isVoid ? 'line-through opacity-60' : ''}">${escapeHtml(desc)}</span>
+          </div>
+          <span class="font-mono text-mono-md font-semibold tabular-nums shrink-0 ${isVoid ? 'line-through text-light-on-surface-muted' : isIn ? 'text-success' : 'text-error'}">
+            ${isIn ? '+' : '-'}${fmtCurrency(amt, acc.currency)}
+          </span>
+        </button>
+      `;
+    }).join('');
+  }
+
+  function syncAdjustModeCheckbox(mode) {
+    const chk = document.getElementById('adj-is-profit');
+    if (chk) chk.checked = mode === 'gasto';
+  }
+
+  function openAdjustModal(preselectedAccId, defaultMode = 'gasto_personal') {
     if (!Store.state.accounts.length) {
       showToast('Primero crea una caja o banco para poder ajustar su saldo.');
       openModal('modal-account');
@@ -1863,10 +1979,10 @@
       .map((a) => `<option value="${a.id}">${escapeHtml(a.name)} (Actual: ${fmtCurrency(a.balance, a.currency)})</option>`)
       .join('');
     if (preselectedAccId) sel.value = preselectedAccId;
-    document.getElementById('adj-mode').value = 'gasto';
+    document.getElementById('adj-mode').value = defaultMode;
     document.getElementById('adj-amount').value = '';
     document.getElementById('adj-reason').value = '';
-    document.getElementById('adj-is-profit').checked = true;
+    syncAdjustModeCheckbox(defaultMode);
     openModal('modal-adjust');
   }
 
@@ -2297,6 +2413,26 @@
         return;
       }
 
+      const accHistBtn = e.target.closest('[data-account-history]');
+      if (accHistBtn) {
+        openAccountHistoryModal(accHistBtn.dataset.accountHistory);
+        return;
+      }
+
+      const accHistFilterBtn = e.target.closest('[data-acc-hist-filter]');
+      if (accHistFilterBtn) {
+        UIState.activeHistoryFilter = accHistFilterBtn.dataset.accHistFilter;
+        renderAccountHistoryModal();
+        return;
+      }
+
+      const openTxFromAccBtn = e.target.closest('[data-open-tx-from-acc]');
+      if (openTxFromAccBtn) {
+        closeModal('modal-account-history');
+        navigateTo('detalle', { txId: openTxFromAccBtn.dataset.openTxFromAcc });
+        return;
+      }
+
       const adjustAccBtn = e.target.closest('[data-adjust-acc]');
       if (adjustAccBtn) {
         openAdjustModal(adjustAccBtn.dataset.adjustAcc);
@@ -2611,7 +2747,15 @@
       }
     });
 
-    // Modal Ajuste / Gasto Submit
+    // Modal Ajuste / Gasto Submit + botón rápido desde Historial de Cuenta
+    document.getElementById('adj-mode')?.addEventListener('change', (e) => {
+      syncAdjustModeCheckbox(e.target.value);
+    });
+
+    document.getElementById('btn-acc-hist-add-expense')?.addEventListener('click', () => {
+      openAdjustModal(UIState.activeHistoryAccId, 'gasto_personal');
+    });
+
     document.getElementById('form-adjust')?.addEventListener('submit', (e) => {
       e.preventDefault();
       const acc = Store.getAccount(document.getElementById('adj-account').value);
@@ -2619,18 +2763,34 @@
       const mode = document.getElementById('adj-mode').value;
       const amt = parseMoney(document.getElementById('adj-amount').value);
       let newBalance = acc.balance;
-      if (mode === 'gasto') newBalance = acc.balance - Math.abs(amt);
-      else if (mode === 'ingreso') newBalance = acc.balance + Math.abs(amt);
-      else newBalance = amt;
+      let category = 'ajuste';
+      if (mode === 'gasto_personal') {
+        newBalance = acc.balance - Math.abs(amt);
+        category = 'gasto_personal';
+      } else if (mode === 'gasto') {
+        newBalance = acc.balance - Math.abs(amt);
+        category = 'gasto_operativo';
+      } else if (mode === 'ingreso') {
+        newBalance = acc.balance + Math.abs(amt);
+        category = 'ingreso';
+      } else {
+        newBalance = amt;
+        category = 'ajuste';
+      }
 
-      Store.adjustAccountBalance({
+      const tx = Store.adjustAccountBalance({
         accountId: acc.id,
         newBalance,
         reason: document.getElementById('adj-reason').value,
-        isOperationalExpense: document.getElementById('adj-is-profit').checked
+        isOperationalExpense: document.getElementById('adj-is-profit').checked,
+        category
       });
       closeModal('modal-adjust');
-      showToast(`Saldo de ${acc.name} actualizado.`);
+      if (tx) {
+        showToast(mode === 'gasto_personal'
+          ? `Gasto personal anotado en ${acc.name}.`
+          : `Saldo de ${acc.name} actualizado.`);
+      }
     });
 
     // Modal Liquidar Cobro o Pago Pendiente

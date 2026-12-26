@@ -1758,13 +1758,13 @@
     </div>
   </div>
 
-  <!-- 4. Modal Ajuste de Saldo o Gasto Operativo -->
+  <!-- 4. Modal Ajuste de Saldo o Gasto (Personal o Operativo) -->
   <div id="modal-adjust" hidden
-    class="fixed inset-0 bg-surface-dark/60 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    class="fixed inset-0 bg-surface-dark/60 z-[55] flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div
       class="animate-modal w-full max-w-[440px] bg-light-surface-card rounded-t-xl sm:rounded-xl p-gutter-xl flex flex-col gap-gutter-md">
       <div class="flex items-center justify-between">
-        <h2 class="font-headline text-headline-md text-light-on-surface">Ajuste, ingreso o gasto</h2>
+        <h2 class="font-headline text-headline-md text-light-on-surface">Gasto, ingreso o ajuste</h2>
         <button type="button" data-close-modal="modal-adjust" aria-label="Cerrar"
           class="w-9 h-9 rounded-full bg-light-surface flex items-center justify-center text-light-on-surface">
           <span class="material-symbols-outlined text-[20px]">close</span>
@@ -1777,12 +1777,13 @@
             class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-body text-body-md"></select>
         </label>
 
-        <div class="grid grid-cols-2 gap-gutter-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
           <label class="flex flex-col gap-1">
             <span class="font-label text-label-md text-light-on-surface">Tipo de movimiento</span>
             <select id="adj-mode"
               class="w-full bg-light-surface border border-light-outline rounded-md px-3 py-2.5 font-body text-body-md">
-              <option value="gasto">Restar (Gasto / Salida)</option>
+              <option value="gasto_personal">Gasto personal / imprevisto</option>
+              <option value="gasto">Gasto del negocio (comisión)</option>
               <option value="ingreso">Sumar (Ingreso / Abono)</option>
               <option value="fijar">Fijar saldo exacto</option>
             </select>
@@ -1795,22 +1796,22 @@
         </div>
 
         <label class="flex flex-col gap-1">
-          <span class="font-label text-label-md text-light-on-surface">Motivo o concepto</span>
-          <input id="adj-reason" type="text" required placeholder="Ej. Comisión bancaria 0.3% / Pago internet / Capital"
+          <span class="font-label text-label-md text-light-on-surface">Motivo o detalle</span>
+          <input id="adj-reason" type="text" required placeholder="Ej. Mantenimiento del carro, trámite, compra, comisión"
             class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-body text-body-md">
         </label>
 
         <label
           class="flex items-center gap-2.5 bg-light-surface p-3 rounded-md border border-light-outline cursor-pointer">
-          <input id="adj-is-profit" type="checkbox" checked
+          <input id="adj-is-profit" type="checkbox"
             class="rounded text-brand-orange focus:ring-brand-orange h-4 w-4">
-          <span class="font-body text-body-sm text-light-on-surface">Incluir en el cálculo de ganancia/gasto neto del
-            período</span>
+          <span class="font-body text-body-sm text-light-on-surface">Descontar o sumar en la ganancia neta de remesas
+            (desmarcado = solo baja/sube el saldo de esta cuenta)</span>
         </label>
 
         <button type="submit"
           class="w-full bg-brand-orange hover:bg-brand-orange-soft text-light-on-primary font-label text-label-lg py-3.5 rounded-lg">
-          Aplicar asiento de ajuste
+          Guardar movimiento en cuenta
         </button>
       </form>
     </div>
@@ -1853,7 +1854,69 @@
     </div>
   </div>
 
-  <!-- 6. Modal Tutorial Interactivo Paso a Paso -->
+  <!-- 6. Modal Historial Individual de Cuenta -->
+  <div id="modal-account-history" hidden
+    class="fixed inset-0 bg-surface-dark/60 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div
+      class="animate-modal w-full max-w-[540px] bg-light-surface-card rounded-t-xl sm:rounded-xl p-gutter-xl flex flex-col gap-gutter-md max-h-[90vh] overflow-hidden shadow-2xl border border-light-outline">
+      <div class="flex items-start justify-between gap-2 shrink-0">
+        <div class="flex flex-col min-w-0">
+          <h2 id="acc-hist-title" class="font-headline text-headline-md text-light-on-surface truncate">Historial de cuenta</h2>
+          <span id="acc-hist-subtitle" class="font-body text-body-sm text-light-on-surface-muted truncate">Movimientos y gastos</span>
+        </div>
+        <button type="button" data-close-modal="modal-account-history" aria-label="Cerrar"
+          class="w-9 h-9 rounded-full bg-light-surface flex items-center justify-center text-light-on-surface shrink-0">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+
+      <!-- Tarjeta resumen de saldo y botón rápido de gasto -->
+      <div class="bg-surface-dark text-on-surface-dark rounded-lg p-gutter-md flex flex-col gap-3 shrink-0">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex flex-col min-w-0">
+            <span class="font-label text-label-sm text-on-surface-dark-muted">Saldo actual en cuenta</span>
+            <p id="acc-hist-balance" class="font-display text-headline-lg text-on-surface-dark tabular-nums">0,00</p>
+          </div>
+          <button type="button" id="btn-acc-hist-add-expense"
+            class="inline-flex items-center gap-1.5 bg-brand-orange hover:bg-brand-orange-soft text-light-on-primary font-label text-label-sm px-3 py-2 rounded-lg shrink-0 transition-colors">
+            <span class="material-symbols-outlined text-[17px]">receipt_long</span>
+            <span>Anotar gasto</span>
+          </button>
+        </div>
+        <div class="grid grid-cols-3 gap-2 pt-2 border-t border-white/10 text-center">
+          <div>
+            <span class="font-label text-[11px] text-on-surface-dark-muted block">Entradas</span>
+            <span id="acc-hist-total-in" class="font-mono text-[12px] text-brand-orange-soft tabular-nums">0,00</span>
+          </div>
+          <div>
+            <span class="font-label text-[11px] text-on-surface-dark-muted block">Salidas totales</span>
+            <span id="acc-hist-total-out" class="font-mono text-[12px] text-on-surface-dark tabular-nums">0,00</span>
+          </div>
+          <div>
+            <span class="font-label text-[11px] text-on-surface-dark-muted block">Gastos pers.</span>
+            <span id="acc-hist-total-personal" class="font-mono text-[12px] text-warning-bg tabular-nums">0,00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filtros del historial de la cuenta -->
+      <div id="acc-hist-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+        <button type="button" data-acc-hist-filter="todos"
+          class="acc-hist-chip bg-surface-dark text-on-surface-dark font-label text-label-sm px-3 py-1.5 rounded-full shrink-0">Todos</button>
+        <button type="button" data-acc-hist-filter="gastos"
+          class="acc-hist-chip bg-light-surface border border-light-outline text-light-on-surface font-label text-label-sm px-3 py-1.5 rounded-full shrink-0">Gastos y ajustes</button>
+        <button type="button" data-acc-hist-filter="remesas"
+          class="acc-hist-chip bg-light-surface border border-light-outline text-light-on-surface font-label text-label-sm px-3 py-1.5 rounded-full shrink-0">Remesas</button>
+        <button type="button" data-acc-hist-filter="fondeos"
+          class="acc-hist-chip bg-light-surface border border-light-outline text-light-on-surface font-label text-label-sm px-3 py-1.5 rounded-full shrink-0">Fondeos</button>
+      </div>
+
+      <!-- Lista scrolleable de movimientos de la cuenta -->
+      <div id="acc-hist-list" class="flex-1 overflow-y-auto flex flex-col gap-2 pr-0.5"></div>
+    </div>
+  </div>
+
+  <!-- 7. Modal Tutorial Interactivo Paso a Paso -->
   <div id="modal-tutorial" hidden
     class="fixed inset-0 bg-surface-dark/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div
@@ -1919,8 +1982,8 @@
 
   <!-- Scripts de la Aplicación (sin CORS en file://) -->
   <script src="js/data.js?v=5"></script>
-  <script src="js/store.js?v=8"></script>
-  <script src="js/app.js?v=24"></script>
+  <script src="js/store.js?v=9"></script>
+  <script src="js/app.js?v=25"></script>
 </body>
 
 </html>
