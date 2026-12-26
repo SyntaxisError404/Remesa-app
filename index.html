@@ -387,55 +387,106 @@
 
             <!-- Tarjetas de Liquidez en Cajas y Deudas -->
             <div class="lg:col-span-5 grid grid-cols-2 gap-gutter-sm">
-              <!-- Liquidez USD / USDT -->
+              <!-- Liquidez USD -->
               <button type="button" data-nav="cuentas"
                 class="bg-light-surface-card border border-light-outline hover:border-brand-orange rounded-lg p-gutter-md shadow-sm text-left flex flex-col justify-between gap-1 transition-colors">
                 <div class="flex items-center justify-between w-full">
-                  <span class="font-label text-label-sm text-light-on-surface-muted">Caja USD / USDT</span>
+                  <span class="font-label text-label-sm text-light-on-surface-muted">Caja USD</span>
                   <span class="material-symbols-outlined text-info text-[18px]">attach_money</span>
                 </div>
-                <p id="metric-liquidity-usd" class="font-headline text-headline-md text-light-on-surface tabular-nums">
-                  $0.00</p>
-                <span class="font-body text-body-sm text-light-on-surface-muted">Cajas y USDT</span>
+                <p id="metric-liquidity-usd" class="font-headline text-title-md sm:text-headline-md text-light-on-surface tabular-nums">
+                  $0,00</p>
+                <span class="font-body text-[11px] text-light-on-surface-muted">Dólares USD</span>
+              </button>
+
+              <!-- Liquidez USDT -->
+              <button type="button" data-nav="cuentas"
+                class="bg-light-surface-card border border-light-outline hover:border-brand-orange rounded-lg p-gutter-md shadow-sm text-left flex flex-col justify-between gap-1 transition-colors">
+                <div class="flex items-center justify-between w-full">
+                  <span class="font-label text-label-sm text-light-on-surface-muted">Caja USDT</span>
+                  <span class="material-symbols-outlined text-success text-[18px]">token</span>
+                </div>
+                <p id="metric-liquidity-usdt" class="font-headline text-title-md sm:text-headline-md text-light-on-surface tabular-nums">
+                  $0,00</p>
+                <span class="font-body text-[11px] text-light-on-surface-muted">Tether USDT</span>
               </button>
 
               <!-- Liquidez VES -->
               <button type="button" data-nav="cuentas"
                 class="bg-light-surface-card border border-light-outline hover:border-brand-orange rounded-lg p-gutter-md shadow-sm text-left flex flex-col justify-between gap-1 transition-colors">
                 <div class="flex items-center justify-between w-full">
-                  <span class="font-label text-label-sm text-light-on-surface-muted">Disponibilidad VES</span>
+                  <span class="font-label text-label-sm text-light-on-surface-muted">Caja VES</span>
                   <span class="material-symbols-outlined text-brand-orange-text text-[18px]">account_balance</span>
                 </div>
-                <p id="metric-liquidity-ves" class="font-headline text-headline-md text-light-on-surface tabular-nums">
+                <p id="metric-liquidity-ves" class="font-headline text-title-md sm:text-headline-md text-light-on-surface tabular-nums">
                   0,00 Bs</p>
                 <span id="metric-liquidity-ves-eq"
-                  class="font-body text-body-sm text-light-on-surface-muted tabular-nums">≈ $0,00 USD</span>
-              </button>
-
-              <!-- Liquidez PEN (Soles) -->
-              <button type="button" data-nav="cuentas"
-                class="bg-light-surface-card border border-light-outline hover:border-brand-orange rounded-lg p-gutter-md shadow-sm text-left flex flex-col justify-between gap-1 transition-colors">
-                <div class="flex items-center justify-between w-full">
-                  <span class="font-label text-label-sm text-light-on-surface-muted">Caja Soles (PEN)</span>
-                  <span class="material-symbols-outlined text-success text-[18px]">payments</span>
-                </div>
-                <p id="metric-liquidity-pen" class="font-headline text-headline-md text-light-on-surface tabular-nums">
-                  S/ 0,00</p>
-                <span id="metric-liquidity-pen-eq"
-                  class="font-body text-body-sm text-light-on-surface-muted tabular-nums">≈ $0,00 USD</span>
+                  class="font-body text-[11px] text-light-on-surface-muted tabular-nums">≈ $0,00 USD</span>
               </button>
 
               <!-- Liquidez EUR (Euros) -->
               <button type="button" data-nav="cuentas"
                 class="bg-light-surface-card border border-light-outline hover:border-brand-orange rounded-lg p-gutter-md shadow-sm text-left flex flex-col justify-between gap-1 transition-colors">
                 <div class="flex items-center justify-between w-full">
-                  <span class="font-label text-label-sm text-light-on-surface-muted">Caja Euros (EUR)</span>
+                  <span class="font-label text-label-sm text-light-on-surface-muted">Caja EUR</span>
                   <span class="material-symbols-outlined text-warning text-[18px]">euro</span>
                 </div>
-                <p id="metric-liquidity-eur" class="font-headline text-headline-md text-light-on-surface tabular-nums">
+                <p id="metric-liquidity-eur" class="font-headline text-title-md sm:text-headline-md text-light-on-surface tabular-nums">
                   € 0,00</p>
                 <span id="metric-liquidity-eur-eq"
-                  class="font-body text-body-sm text-light-on-surface-muted tabular-nums">≈ $0,00 USD</span>
+                  class="font-body text-[11px] text-light-on-surface-muted tabular-nums">≈ $0,00 USD</span>
+              </button>
+
+              <!-- Liquidez PEN (Soles) -->
+              <button type="button" data-nav="cuentas"
+                class="bg-light-surface-card border border-light-outline hover:border-brand-orange rounded-lg p-gutter-md shadow-sm text-left flex flex-col justify-between gap-1 transition-colors">
+                <div class="flex items-center justify-between w-full">
+                  <span class="font-label text-label-sm text-light-on-surface-muted">Soles (PEN)</span>
+                  <span class="material-symbols-outlined text-success text-[18px]">payments</span>
+                </div>
+                <p id="metric-liquidity-pen" class="font-headline text-title-md sm:text-headline-md text-light-on-surface tabular-nums">
+                  S/ 0,00</p>
+                <span id="metric-liquidity-pen-eq"
+                  class="font-body text-[11px] text-light-on-surface-muted tabular-nums">≈ $0,00 USD</span>
+              </button>
+
+              <!-- Liquidez COP (Pesos Colombianos) -->
+              <button type="button" data-nav="cuentas"
+                class="bg-light-surface-card border border-light-outline hover:border-brand-orange rounded-lg p-gutter-md shadow-sm text-left flex flex-col justify-between gap-1 transition-colors">
+                <div class="flex items-center justify-between w-full">
+                  <span class="font-label text-label-sm text-light-on-surface-muted">Pesos Col. (COP)</span>
+                  <span class="material-symbols-outlined text-warning text-[18px]">payments</span>
+                </div>
+                <p id="metric-liquidity-cop" class="font-headline text-title-md sm:text-headline-md text-light-on-surface tabular-nums">
+                  $0,00 COP</p>
+                <span id="metric-liquidity-cop-eq"
+                  class="font-body text-[11px] text-light-on-surface-muted tabular-nums">≈ $0,00 USD</span>
+              </button>
+
+              <!-- Liquidez CRC (Colones Costa Rica) -->
+              <button type="button" data-nav="cuentas"
+                class="bg-light-surface-card border border-light-outline hover:border-brand-orange rounded-lg p-gutter-md shadow-sm text-left flex flex-col justify-between gap-1 transition-colors">
+                <div class="flex items-center justify-between w-full">
+                  <span class="font-label text-label-sm text-light-on-surface-muted">Colones CR (CRC)</span>
+                  <span class="material-symbols-outlined text-info text-[18px]">payments</span>
+                </div>
+                <p id="metric-liquidity-crc" class="font-headline text-title-md sm:text-headline-md text-light-on-surface tabular-nums">
+                  ₡ 0,00</p>
+                <span id="metric-liquidity-crc-eq"
+                  class="font-body text-[11px] text-light-on-surface-muted tabular-nums">≈ $0,00 USD</span>
+              </button>
+
+              <!-- Liquidez CLP (Pesos Chilenos) -->
+              <button type="button" data-nav="cuentas"
+                class="bg-light-surface-card border border-light-outline hover:border-brand-orange rounded-lg p-gutter-md shadow-sm text-left flex flex-col justify-between gap-1 transition-colors">
+                <div class="flex items-center justify-between w-full">
+                  <span class="font-label text-label-sm text-light-on-surface-muted">Pesos Chi. (CLP)</span>
+                  <span class="material-symbols-outlined text-info text-[18px]">payments</span>
+                </div>
+                <p id="metric-liquidity-clp" class="font-headline text-title-md sm:text-headline-md text-light-on-surface tabular-nums">
+                  $0,00 CLP</p>
+                <span id="metric-liquidity-clp-eq"
+                  class="font-body text-[11px] text-light-on-surface-muted tabular-nums">≈ $0,00 USD</span>
               </button>
 
               <!-- Cuentas por Cobrar / por Pagar -->
@@ -574,8 +625,12 @@
                     <select id="calc-curr-in" aria-label="Moneda que entrega el cliente"
                       class="appearance-none bg-none bg-transparent border-0 p-0 pr-5 font-label text-label-md text-light-on-surface cursor-pointer focus:ring-0">
                       <option value="USD">USD</option>
+                      <option value="USDT">USDT</option>
                       <option value="EUR">EUR</option>
                       <option value="PEN">PEN</option>
+                      <option value="COP">COP</option>
+                      <option value="CRC">CRC</option>
+                      <option value="CLP">CLP</option>
                       <option value="VES">VES</option>
                     </select>
                     <span class="material-symbols-outlined text-[16px] text-light-on-surface-muted pointer-events-none absolute right-2">expand_more</span>
@@ -612,8 +667,12 @@
                       class="appearance-none bg-none bg-transparent border-0 p-0 pr-5 font-label text-label-md text-light-on-surface cursor-pointer focus:ring-0">
                       <option value="VES">VES</option>
                       <option value="USD">USD</option>
+                      <option value="USDT">USDT</option>
                       <option value="EUR">EUR</option>
                       <option value="PEN">PEN</option>
+                      <option value="COP">COP</option>
+                      <option value="CRC">CRC</option>
+                      <option value="CLP">CLP</option>
                     </select>
                     <span class="material-symbols-outlined text-[16px] text-light-on-surface-muted pointer-events-none absolute right-2">expand_more</span>
                   </label>
@@ -722,8 +781,12 @@
                     <select id="reg-curr-in" aria-label="Moneda recibida del cliente"
                       class="appearance-none bg-none bg-transparent border-0 p-0 pr-5 font-label text-label-lg text-light-on-surface cursor-pointer focus:ring-0">
                       <option value="USD">USD</option>
+                      <option value="USDT">USDT</option>
                       <option value="EUR">EUR</option>
                       <option value="PEN">PEN</option>
+                      <option value="COP">COP</option>
+                      <option value="CRC">CRC</option>
+                      <option value="CLP">CLP</option>
                       <option value="VES">VES</option>
                     </select>
                     <span class="material-symbols-outlined text-[16px] text-light-on-surface-muted pointer-events-none absolute right-2">expand_more</span>
@@ -763,8 +826,12 @@
                       class="appearance-none bg-none bg-transparent border-0 p-0 pr-5 font-label text-label-lg text-light-on-surface cursor-pointer focus:ring-0">
                       <option value="VES">VES</option>
                       <option value="USD">USD</option>
+                      <option value="USDT">USDT</option>
                       <option value="EUR">EUR</option>
                       <option value="PEN">PEN</option>
+                      <option value="COP">COP</option>
+                      <option value="CRC">CRC</option>
+                      <option value="CLP">CLP</option>
                     </select>
                     <span class="material-symbols-outlined text-[16px] text-light-on-surface-muted pointer-events-none absolute right-2">expand_more</span>
                   </label>
@@ -1047,6 +1114,36 @@
                   class="font-mono text-mono-md text-warning font-semibold tabular-nums">€ 0,00 EUR</span>
               </div>
               <div id="accounts-list-eur" class="flex flex-col gap-gutter-sm"></div>
+            </div>
+
+            <!-- Columna COP (Pesos Colombianos) -->
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <h2 class="font-label text-label-md text-light-on-surface-muted">Cuentas en Pesos Col. (COP)</h2>
+                <span id="accounts-total-cop"
+                  class="font-mono text-mono-md text-warning font-semibold tabular-nums">$0,00 COP</span>
+              </div>
+              <div id="accounts-list-cop" class="flex flex-col gap-gutter-sm"></div>
+            </div>
+
+            <!-- Columna CRC (Colones de Costa Rica) -->
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <h2 class="font-label text-label-md text-light-on-surface-muted">Cuentas en Colones CR (CRC)</h2>
+                <span id="accounts-total-crc"
+                  class="font-mono text-mono-md text-info font-semibold tabular-nums">₡ 0,00 CRC</span>
+              </div>
+              <div id="accounts-list-crc" class="flex flex-col gap-gutter-sm"></div>
+            </div>
+
+            <!-- Columna CLP (Pesos Chilenos) -->
+            <div class="flex flex-col gap-gutter-sm lg:col-span-2">
+              <div class="flex items-center justify-between">
+                <h2 class="font-label text-label-md text-light-on-surface-muted">Cuentas en Pesos Chilenos (CLP)</h2>
+                <span id="accounts-total-clp"
+                  class="font-mono text-mono-md text-info font-semibold tabular-nums">$0,00 CLP</span>
+              </div>
+              <div id="accounts-list-clp" class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-sm"></div>
             </div>
           </div>
         </section>
@@ -1504,6 +1601,15 @@
               <option>BBVA Perú</option>
               <option>Scotiabank Perú</option>
               <option>Yape / Plin</option>
+              <option>Bancolombia</option>
+              <option>Nequi / Daviplata</option>
+              <option>Banco de Bogotá</option>
+              <option>Banco de Chile</option>
+              <option>BancoEstado (CuentaRUT)</option>
+              <option>Santander Chile</option>
+              <option>BAC Credomatic (CR)</option>
+              <option>Banco Nacional (CR)</option>
+              <option>Banco de Costa Rica</option>
               <option>Banco Santander</option>
               <option>BBVA España</option>
               <option>CaixaBank</option>
@@ -1519,6 +1625,9 @@
               <option>Pago Móvil</option>
               <option>Transferencia</option>
               <option>Yape / Plin</option>
+              <option>Nequi / Daviplata</option>
+              <option>SINPE Móvil (CR)</option>
+              <option>CuentaRUT (Chile)</option>
               <option>Bizum</option>
               <option>IBAN / SEPA</option>
               <option>Efectivo</option>
@@ -1574,7 +1683,10 @@
               <option value="USD">USD (Dólares)</option>
               <option value="USDT">USDT (Tether)</option>
               <option value="EUR">EUR (Euros)</option>
-              <option value="PEN">PEN (Soles)</option>
+              <option value="PEN">PEN (Soles Perú)</option>
+              <option value="COP">COP (Pesos Col.)</option>
+              <option value="CRC">CRC (Colones CR)</option>
+              <option value="CLP">CLP (Pesos Chile)</option>
               <option value="VES">VES (Bolívares)</option>
             </select>
           </label>
@@ -1806,9 +1918,9 @@
   </div>
 
   <!-- Scripts de la Aplicación (sin CORS en file://) -->
-  <script src="js/data.js?v=4"></script>
-  <script src="js/store.js?v=7"></script>
-  <script src="js/app.js?v=23"></script>
+  <script src="js/data.js?v=5"></script>
+  <script src="js/store.js?v=8"></script>
+  <script src="js/app.js?v=24"></script>
 </body>
 
 </html>

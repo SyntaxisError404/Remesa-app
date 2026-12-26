@@ -36,6 +36,12 @@
         eurBid: null,
         eurAsk: null,
         eurVesCost: null,
+        copBid: null,
+        copAsk: null,
+        crcBid: null,
+        crcAsk: null,
+        clpBid: null,
+        clpAsk: null,
         lastSyncAt: null,
         status: 'idle'
       },

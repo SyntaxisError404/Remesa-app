@@ -11,6 +11,139 @@
     return Math.round((Number(num) + Number.EPSILON) * 100) / 100;
   }
 
+  const CURRENCY_RANK = {
+    USD: 0,
+    USDT: 1,
+    EUR: 2,
+    PEN: 3,
+    CRC: 4,
+    CLP: 5,
+    VES: 6,
+    COP: 7
+  };
+
+  function getUsdRateMap(mr = {}, settings = {}) {
+    const vesSell = Number(settings.sellRate) || Number(mr.oficial) || 950;
+    const vesCost = Number(settings.costRate) || Number(mr.binance) || Number(mr.paralelo) || 1100;
+    const penBid = Number(mr.penBid) || 3.48;
+    const penAsk = Number(mr.penAsk) || 3.50;
+    const eurBid = Number(mr.eurBid) || 0.94;
+    const eurAsk = Number(mr.eurAsk) || 0.94;
+    const copBid = Number(mr.copBid) || 3370;
+    const copAsk = Number(mr.copAsk) || 3390;
+    const crcBid = Number(mr.crcBid) || 447;
+    const crcAsk = Number(mr.crcAsk) || 452;
+    const clpBid = Number(mr.clpBid) || 1030;
+    const clpAsk = Number(mr.clpAsk) || 1034;
+
+    return {
+      USD: 1,
+      USDT: 1,
+      EUR: eurAsk || eurBid || 0.94,
+      PEN: penAsk || penBid || 3.50,
+      CRC: crcAsk || crcBid || 450,
+      CLP: clpAsk || clpBid || 1030,
+      VES: vesCost || vesSell || 1100,
+      COP: copAsk || copBid || 3390,
+      _vesSell: vesSell,
+      _vesCost: vesCost,
+      _penBid: penBid,
+      _penAsk: penAsk,
+      _eurBid: eurBid,
+      _eurAsk: eurAsk,
+      _copBid: copBid,
+      _copAsk: copAsk,
+      _crcBid: crcBid,
+      _crcAsk: crcAsk,
+      _clpBid: clpBid,
+      _clpAsk: clpAsk
+    };
+  }
+
+  function getPairSpec(inCurr = 'USD', outCurr = 'VES', mr = {}, settings = {}) {
+    const r = getUsdRateMap(mr, settings);
+    const rankIn = CURRENCY_RANK[inCurr] ?? 0;
+    const rankOut = CURRENCY_RANK[outCurr] ?? 6;
+    const isMul = rankIn <= rankOut;
+    const unit = isMul ? `${outCurr}/${inCurr}` : `${inCurr}/${outCurr}`;
+
+    const bidOf = (c) => {
+      if (c === 'VES') return Number(settings.sellRate) || Number(mr.oficial) || r.VES;
+      if (c === 'PEN') return r._penBid;
+      if (c === 'EUR') return r._eurBid;
+      if (c === 'COP') return r._copBid;
+      if (c === 'CRC') return r._crcBid;
+      if (c === 'CLP') return r._clpBid;
+      return 1;
+    };
+    const askOf = (c) => {
+      if (c === 'VES') return Number(settings.costRate) || Number(mr.binance) || Number(mr.paralelo) || r.VES;
+      if (c === 'PEN') return r._penAsk;
+      if (c === 'EUR') return r._eurAsk;
+      if (c === 'COP') return r._copAsk;
+      if (c === 'CRC') return r._crcAsk;
+      if (c === 'CLP') return r._clpAsk;
+      return 1;
+    };
+
+    const isDollar = (c) => c === 'USD' || c === 'USDT';
+    let defaultSell = 1;
+    let defaultCost = 1;
+
+    if (inCurr === 'USD' && outCurr === 'USDT') {
+      defaultSell = 0.98;
+      defaultCost = 1.00;
+    } else if (inCurr === 'USDT' && outCurr === 'USD') {
+      defaultSell = 1.02;
+      defaultCost = 1.00;
+    } else if (outCurr === 'VES' && isDollar(inCurr)) {
+      defaultSell = bidOf('VES');
+      defaultCost = askOf('VES');
+    } else if (inCurr === 'VES' && isDollar(outCurr)) {
+      defaultSell = askOf('VES');
+      defaultCost = bidOf('VES');
+    } else if (outCurr === 'VES') {
+      // X -> VES: VES por 1 X
+      const bcvX = Number(mr[`${inCurr.toLowerCase()}VesBcv`]) || (bidOf('VES') / askOf(inCurr));
+      const costX = Number(mr[`${inCurr.toLowerCase()}VesCost`]) || (askOf('VES') / askOf(inCurr));
+      defaultSell = round2(bcvX);
+      defaultCost = round2(costX);
+    } else if (inCurr === 'VES') {
+      // VES -> X: VES por 1 X
+      const bcvX = bidOf('VES') / askOf(outCurr);
+      const costX = askOf('VES') / askOf(outCurr);
+      defaultSell = round2(costX * 1.05);
+      defaultCost = round2(bcvX);
+    } else if (isDollar(inCurr)) {
+      // USD/USDT -> LOCAL (mul)
+      defaultSell = bidOf(outCurr);
+      defaultCost = askOf(outCurr);
+    } else if (isDollar(outCurr)) {
+      // LOCAL -> USD/USDT (div)
+      defaultSell = askOf(inCurr);
+      defaultCost = bidOf(inCurr);
+    } else if (isMul) {
+      // Más fuerte -> más débil: OUT por 1 IN
+      const cross = r[outCurr] / r[inCurr];
+      defaultSell = round2(cross * 0.96);
+      defaultCost = round2(cross);
+    } else {
+      // Más débil -> más fuerte: IN por 1 OUT
+      const cross = r[inCurr] / r[outCurr];
+      defaultSell = round2(cross * 1.04);
+      defaultCost = round2(cross);
+    }
+
+    return {
+      inCurr,
+      outCurr,
+      mode: isMul ? 'mul' : 'div',
+      unit,
+      defaultSell,
+      defaultCost
+    };
+  }
+
   function loadState() {
     const defaults = window.RemesApp.getDefaultState();
     try {
@@ -105,153 +238,87 @@
       return this.state.transactions.find((t) => t.id === id) || null;
     },
 
+    getUsdRateMap() {
+      return getUsdRateMap(this.state.marketRates || {}, this.state.settings || {});
+    },
+
+    getPairSpec(inCurr, outCurr) {
+      return getPairSpec(inCurr, outCurr, this.state.marketRates || {}, this.state.settings || {});
+    },
+
     /**
      * Calcula desglose de remesa antes de guardarla
-     * direction: '<IN>_TO_<OUT>' entre USD, EUR, PEN, VES
+     * direction: '<IN>_TO_<OUT>' entre USD, USDT, EUR, PEN, COP, CRC, CLP, VES
      */
     calculateRemittance({ direction = 'USD_TO_VES', amountIn = 0, feeUsd = 0, sellRate = 55.4, costRate = 58.2 }) {
       const amt = Math.max(0, Number(amountIn) || 0);
       const fee = Math.max(0, Number(feeUsd) || 0);
       const sRate = Math.max(0.0001, Number(sellRate) || 1);
       const cRate = Math.max(0.0001, Number(costRate) || 1);
-      const mr = this.state.marketRates || {};
-      const vesCostRate = Number(this.state.settings.costRate) || Number(mr.binance) || Number(mr.paralelo) || 58.2;
-      const penUsdRate = Number(mr.penAsk) || Number(mr.penBid) || 3.5;
-      const eurUsdRate = Number(mr.eurAsk) || Number(mr.eurBid) || 0.94;
+      const rates = getUsdRateMap(this.state.marketRates || {}, this.state.settings || {});
+      const vesCostRate = rates.VES;
 
       const [rawIn = 'USD', rawOut = 'VES'] = String(direction || 'USD_TO_VES').split('_TO_');
+      const spec = getPairSpec(rawIn, rawOut, this.state.marketRates || {}, this.state.settings || {});
+      const isDollarIn = rawIn === 'USD' || rawIn === 'USDT';
+      const isDollarOut = rawOut === 'USD' || rawOut === 'USDT';
+      const usdRateIn = rates[rawIn] || 1;
+      const usdRateOut = rates[rawOut] || 1;
 
-      // 1. Cualquier divisa (USD, PEN, EUR) -> VES (tasa cotizada en VES por 1 unidad entrada)
-      if (rawOut === 'VES' && rawIn !== 'VES') {
-        const vesDelivered = round2(amt * sRate);
-        const costInInCurr = vesDelivered / cRate;
-        const profitInCurr = round2(amt - costInInCurr);
-        const usdPerIn = rawIn === 'PEN' ? (1 / penUsdRate) : rawIn === 'EUR' ? (1 / eurUsdRate) : 1;
-        const profitUsd = round2((profitInCurr * usdPerIn) + fee);
-        const profitVes = rawIn === 'USD' ? round2(profitUsd * cRate) : round2(profitUsd * vesCostRate);
-        const totalClientPays = rawIn === 'USD' ? round2(amt + fee) : round2(amt);
-        const marginPct = rawIn === 'USD'
-          ? (totalClientPays > 0 ? round2(((totalClientPays - (vesDelivered / cRate)) / totalClientPays) * 100) : 0)
-          : (amt > 0 ? round2((profitInCurr / amt) * 100) : 0);
-
-        const res = {
-          totalClientPays,
-          amountOut: vesDelivered,
-          profitUsd: rawIn === 'USD' ? round2(totalClientPays - (vesDelivered / cRate)) : profitUsd,
-          profitVes,
-          marginPct
-        };
-        if (rawIn === 'PEN') res.profitPen = profitInCurr;
-        if (rawIn === 'EUR') res.profitEur = profitInCurr;
-        return res;
-      }
-
-      // 2. VES -> Cualquier divisa (USD, PEN, EUR) (tasa cotizada en VES por 1 unidad salida)
-      if (rawIn === 'VES' && rawOut !== 'VES') {
-        const outPerUsd = rawOut === 'PEN' ? penUsdRate : rawOut === 'EUR' ? eurUsdRate : 1;
-        const rawOutDelivered = round2(amt / sRate);
-        const netOut = Math.max(0, round2(rawOutDelivered - (fee * outPerUsd)));
-        const costInVes = netOut * cRate;
-        const profitVes = round2(amt - costInVes);
-        const profitUsd = round2(profitVes / (rawOut === 'USD' ? cRate : vesCostRate));
-        const marginPct = amt > 0 ? round2((profitVes / amt) * 100) : 0;
-        const res = {
-          totalClientPays: round2(amt),
+      if (rawIn === rawOut) {
+        const netOut = Math.max(0, round2((amt * sRate) - fee));
+        const profitUsd = round2(fee);
+        return {
+          totalClientPays: round2(amt + fee),
           amountOut: netOut,
           profitUsd,
-          profitVes,
-          marginPct
+          profitVes: round2(profitUsd * vesCostRate),
+          marginPct: amt > 0 ? round2((profitUsd / amt) * 100) : 0
         };
-        if (rawOut === 'PEN') res.profitPen = round2(profitUsd * penUsdRate);
-        if (rawOut === 'EUR') res.profitEur = round2(profitUsd * eurUsdRate);
-        return res;
       }
 
-      // 3. USD -> PEN o EUR (tasa cotizada en PEN/USD o EUR/USD)
-      if (rawIn === 'USD' && (rawOut === 'PEN' || rawOut === 'EUR')) {
-        const totalClientPays = round2(amt + fee);
+      if (spec.mode === 'mul') {
+        const totalClientPays = isDollarIn ? round2(amt + fee) : round2(amt);
         const outDelivered = round2(amt * sRate);
-        const costInUsd = outDelivered / cRate;
-        const profitUsd = round2(totalClientPays - costInUsd);
-        const profitVes = round2(profitUsd * vesCostRate);
-        const marginPct = totalClientPays > 0 ? round2((profitUsd / totalClientPays) * 100) : 0;
-        return {
+        const costInInCurr = outDelivered / cRate;
+        const profitInCurr = round2(totalClientPays - costInInCurr);
+        const profitUsd = isDollarIn ? profitInCurr : round2((profitInCurr / usdRateIn) + fee);
+        const profitVes = (isDollarIn && rawOut === 'VES') ? round2(profitUsd * cRate) : round2(profitUsd * vesCostRate);
+        const marginPct = totalClientPays > 0 ? round2((profitInCurr / totalClientPays) * 100) : 0;
+
+        const res = {
           totalClientPays,
           amountOut: outDelivered,
           profitUsd,
           profitVes,
           marginPct
         };
-      }
-
-      // 4. PEN o EUR -> USD (tasa cotizada en PEN/USD o EUR/USD)
-      if ((rawIn === 'PEN' || rawIn === 'EUR') && rawOut === 'USD') {
-        const usdDelivered = round2(amt / sRate);
-        const netUsdOut = Math.max(0, round2(usdDelivered - fee));
-        const costInInCurr = netUsdOut * cRate;
-        const profitInCurr = round2(amt - costInInCurr);
-        const profitUsd = round2(profitInCurr / cRate);
-        const profitVes = round2(profitUsd * vesCostRate);
-        const marginPct = amt > 0 ? round2((profitInCurr / amt) * 100) : 0;
-        const res = {
-          totalClientPays: round2(amt),
-          amountOut: netUsdOut,
-          profitUsd,
-          profitVes,
-          marginPct
-        };
         if (rawIn === 'PEN') res.profitPen = profitInCurr;
         if (rawIn === 'EUR') res.profitEur = profitInCurr;
         return res;
       }
 
-      // 5. EUR -> PEN (tasa cotizada en PEN/EUR)
-      if (rawIn === 'EUR' && rawOut === 'PEN') {
-        const penDelivered = round2(amt * sRate);
-        const costInEur = penDelivered / cRate;
-        const profitEur = round2(amt - costInEur);
-        const profitUsd = round2((profitEur / eurUsdRate) + fee);
-        const profitVes = round2(profitUsd * vesCostRate);
-        const marginPct = amt > 0 ? round2((profitEur / amt) * 100) : 0;
-        return {
-          totalClientPays: round2(amt),
-          amountOut: penDelivered,
-          profitUsd,
-          profitVes,
-          profitEur,
-          marginPct
-        };
-      }
+      // spec.mode === 'div' (tasa expresada en IN por 1 OUT)
+      const rawOutDelivered = round2(amt / sRate);
+      const netOut = Math.max(0, round2(rawOutDelivered - (fee * usdRateOut)));
+      const costInInCurr = netOut * cRate;
+      const profitInCurr = round2(amt - costInInCurr);
+      const profitUsd = round2(profitInCurr / (isDollarOut ? cRate : usdRateIn));
+      const profitVes = (rawIn === 'VES') ? profitInCurr : round2(profitUsd * vesCostRate);
+      const marginPct = amt > 0 ? round2((profitInCurr / amt) * 100) : 0;
 
-      // 6. PEN -> EUR (tasa cotizada en PEN/EUR)
-      if (rawIn === 'PEN' && rawOut === 'EUR') {
-        const eurDelivered = round2(amt / sRate);
-        const netEurOut = Math.max(0, round2(eurDelivered - (fee * eurUsdRate)));
-        const costInPen = netEurOut * cRate;
-        const profitPen = round2(amt - costInPen);
-        const profitUsd = round2(profitPen / penUsdRate);
-        const profitVes = round2(profitUsd * vesCostRate);
-        const marginPct = amt > 0 ? round2((profitPen / amt) * 100) : 0;
-        return {
-          totalClientPays: round2(amt),
-          amountOut: netEurOut,
-          profitUsd,
-          profitVes,
-          profitPen,
-          marginPct
-        };
-      }
-
-      // Respaldo (misma moneda 1:1)
-      const netOut = Math.max(0, round2((amt * sRate) - fee));
-      const profitUsd = round2(fee);
-      return {
-        totalClientPays: round2(amt + fee),
+      const res = {
+        totalClientPays: round2(amt),
         amountOut: netOut,
         profitUsd,
-        profitVes: round2(profitUsd * vesCostRate),
-        marginPct: amt > 0 ? round2((profitUsd / amt) * 100) : 0
+        profitVes,
+        marginPct
       };
+      if (rawIn === 'PEN') res.profitPen = profitInCurr;
+      if (rawOut === 'PEN') res.profitPen = round2(profitUsd * rates.PEN);
+      if (rawIn === 'EUR') res.profitEur = profitInCurr;
+      if (rawOut === 'EUR') res.profitEur = round2(profitUsd * rates.EUR);
+      return res;
     },
 
     computeStatus(collected, paidOut) {
@@ -270,76 +337,43 @@
       const todayPrefix = now.toISOString().slice(0, 10);
       const monthPrefix = now.toISOString().slice(0, 7);
 
-      let totalUsdLiquidity = 0;
-      let totalVesLiquidity = 0;
-      let totalPenLiquidity = 0;
-      let totalEurLiquidity = 0;
+      const liq = { USD: 0, USDT: 0, VES: 0, PEN: 0, EUR: 0, COP: 0, CRC: 0, CLP: 0 };
+      const rec = { USD: 0, USDT: 0, VES: 0, PEN: 0, EUR: 0, COP: 0, CRC: 0, CLP: 0 };
+      const pay = { USD: 0, USDT: 0, VES: 0, PEN: 0, EUR: 0, COP: 0, CRC: 0, CLP: 0 };
 
       this.state.accounts.forEach((acc) => {
-        if (acc.currency === 'VES') {
-          totalVesLiquidity += Number(acc.balance) || 0;
-        } else if (acc.currency === 'PEN') {
-          totalPenLiquidity += Number(acc.balance) || 0;
-        } else if (acc.currency === 'EUR') {
-          totalEurLiquidity += Number(acc.balance) || 0;
-        } else {
-          totalUsdLiquidity += Number(acc.balance) || 0;
-        }
+        const c = liq.hasOwnProperty(acc.currency) ? acc.currency : 'USD';
+        liq[c] += Number(acc.balance) || 0;
       });
 
-      let receivableUsd = 0;
-      let receivableVes = 0;
-      let receivablePen = 0;
-      let receivableEur = 0;
-      let payableVes = 0;
-      let payableUsd = 0;
-      let payablePen = 0;
-      let payableEur = 0;
       let pendingCount = 0;
-
       let periodProfitUsd = 0;
       let periodProfitVes = 0;
       let periodVolumeUsd = 0;
       let periodOpsCount = 0;
       let periodExpensesUsd = 0;
 
-      const mr = this.state.marketRates || {};
-      const costRate = Number(this.state.settings.costRate) || Number(mr.binance) || 58.2;
-      const penUsdRate = Number(mr.penAsk) || Number(mr.penBid) || 3.5;
-      const eurUsdRate = Number(mr.eurAsk) || Number(mr.eurBid) || 0.94;
+      const rates = getUsdRateMap(this.state.marketRates || {}, this.state.settings || {});
 
       this.state.transactions.forEach((tx) => {
         if (tx.status === 'anulado') return;
 
-        // Cuentas por cobrar / pagar activas (siempre globales)
         if (tx.kind === 'remesa') {
+          const cIn = rec.hasOwnProperty(tx.currencyIn) ? tx.currencyIn : 'USD';
+          const cOut = pay.hasOwnProperty(tx.currencyOut) ? tx.currencyOut : 'VES';
           if (!tx.collected) {
             pendingCount++;
-            if (tx.currencyIn === 'VES') {
-              receivableVes += Number(tx.amountIn) || 0;
-            } else if (tx.currencyIn === 'PEN') {
-              receivablePen += Number(tx.amountIn) || 0;
-            } else if (tx.currencyIn === 'EUR') {
-              receivableEur += Number(tx.amountIn) || 0;
-            } else {
-              receivableUsd += (Number(tx.amountIn) || 0) + (Number(tx.feeUsd) || 0);
-            }
+            const dueIn = (cIn === 'USD' || cIn === 'USDT')
+              ? (Number(tx.amountIn) || 0) + (Number(tx.feeUsd) || 0)
+              : (Number(tx.amountIn) || 0);
+            rec[cIn] += dueIn;
           }
           if (!tx.paidOut) {
             if (tx.collected) pendingCount++;
-            if (tx.currencyOut === 'VES') {
-              payableVes += Number(tx.amountOut) || 0;
-            } else if (tx.currencyOut === 'PEN') {
-              payablePen += Number(tx.amountOut) || 0;
-            } else if (tx.currencyOut === 'EUR') {
-              payableEur += Number(tx.amountOut) || 0;
-            } else {
-              payableUsd += Number(tx.amountOut) || 0;
-            }
+            pay[cOut] += Number(tx.amountOut) || 0;
           }
         }
 
-        // Filtro por periodo para ganancias y volumen
         const dateStr = tx.createdAt || '';
         const inPeriod =
           period === 'all' ||
@@ -352,14 +386,11 @@
           periodOpsCount++;
           periodProfitUsd += Number(tx.profitUsd) || 0;
           periodProfitVes += Number(tx.profitVes) || 0;
-          if (tx.currencyIn === 'VES') {
+          if (tx.currencyIn === 'VES' && (tx.currencyOut === 'USD' || tx.currencyOut === 'USDT')) {
             periodVolumeUsd += (Number(tx.amountOut) || 0);
-          } else if (tx.currencyIn === 'PEN') {
-            periodVolumeUsd += (Number(tx.amountIn) || 0) / penUsdRate;
-          } else if (tx.currencyIn === 'EUR') {
-            periodVolumeUsd += (Number(tx.amountIn) || 0) / eurUsdRate;
           } else {
-            periodVolumeUsd += (Number(tx.amountIn) || 0);
+            const divRate = rates[tx.currencyIn] || 1;
+            periodVolumeUsd += (Number(tx.amountIn) || 0) / divRate;
           }
         } else if (tx.kind === 'ajuste') {
           periodProfitUsd += Number(tx.profitUsd) || 0;
@@ -370,39 +401,57 @@
         }
       });
 
-      const vesInUsdEquivalent = costRate > 0 ? totalVesLiquidity / costRate : 0;
-      const penInUsdEquivalent = penUsdRate > 0 ? totalPenLiquidity / penUsdRate : 0;
-      const eurInUsdEquivalent = eurUsdRate > 0 ? totalEurLiquidity / eurUsdRate : 0;
-      const estimatedPatrimonyUsd =
-        totalUsdLiquidity +
-        vesInUsdEquivalent +
-        penInUsdEquivalent +
-        eurInUsdEquivalent +
-        receivableUsd +
-        (receivableVes / costRate) +
-        (receivablePen / penUsdRate) +
-        (receivableEur / eurUsdRate) -
-        (payableVes / costRate) -
-        (payablePen / penUsdRate) -
-        (payableEur / eurUsdRate) -
-        payableUsd;
+      const toUsd = (curr, val) => (rates[curr] > 0 ? val / rates[curr] : 0);
+      const totalUsdOnly = liq.USD;
+      const totalUsdtOnly = liq.USDT;
+      const totalUsdLiquidity = liq.USD + liq.USDT;
+
+      const eq = {
+        ves: toUsd('VES', liq.VES),
+        pen: toUsd('PEN', liq.PEN),
+        eur: toUsd('EUR', liq.EUR),
+        cop: toUsd('COP', liq.COP),
+        crc: toUsd('CRC', liq.CRC),
+        clp: toUsd('CLP', liq.CLP)
+      };
+
+      let estimatedPatrimonyUsd = totalUsdLiquidity + eq.ves + eq.pen + eq.eur + eq.cop + eq.crc + eq.clp;
+      Object.keys(rec).forEach((c) => {
+        estimatedPatrimonyUsd += toUsd(c, rec[c]) - toUsd(c, pay[c]);
+      });
 
       return {
+        totalUsdOnly: round2(totalUsdOnly),
+        totalUsdtOnly: round2(totalUsdtOnly),
         totalUsdLiquidity: round2(totalUsdLiquidity),
-        totalVesLiquidity: round2(totalVesLiquidity),
-        totalPenLiquidity: round2(totalPenLiquidity),
-        totalEurLiquidity: round2(totalEurLiquidity),
-        vesInUsdEquivalent: round2(vesInUsdEquivalent),
-        penInUsdEquivalent: round2(penInUsdEquivalent),
-        eurInUsdEquivalent: round2(eurInUsdEquivalent),
-        receivableUsd: round2(receivableUsd),
-        receivableVes: round2(receivableVes),
-        receivablePen: round2(receivablePen),
-        receivableEur: round2(receivableEur),
-        payableVes: round2(payableVes),
-        payableUsd: round2(payableUsd),
-        payablePen: round2(payablePen),
-        payableEur: round2(payableEur),
+        totalVesLiquidity: round2(liq.VES),
+        totalPenLiquidity: round2(liq.PEN),
+        totalEurLiquidity: round2(liq.EUR),
+        totalCopLiquidity: round2(liq.COP),
+        totalCrcLiquidity: round2(liq.CRC),
+        totalClpLiquidity: round2(liq.CLP),
+        vesInUsdEquivalent: round2(eq.ves),
+        penInUsdEquivalent: round2(eq.pen),
+        eurInUsdEquivalent: round2(eq.eur),
+        copInUsdEquivalent: round2(eq.cop),
+        crcInUsdEquivalent: round2(eq.crc),
+        clpInUsdEquivalent: round2(eq.clp),
+        receivablesByCurrency: Object.fromEntries(Object.entries(rec).map(([k, v]) => [k, round2(v)])),
+        payablesByCurrency: Object.fromEntries(Object.entries(pay).map(([k, v]) => [k, round2(v)])),
+        receivableUsd: round2(rec.USD + rec.USDT),
+        receivableVes: round2(rec.VES),
+        receivablePen: round2(rec.PEN),
+        receivableEur: round2(rec.EUR),
+        receivableCop: round2(rec.COP),
+        receivableCrc: round2(rec.CRC),
+        receivableClp: round2(rec.CLP),
+        payableVes: round2(pay.VES),
+        payableUsd: round2(pay.USD + pay.USDT),
+        payablePen: round2(pay.PEN),
+        payableEur: round2(pay.EUR),
+        payableCop: round2(pay.COP),
+        payableCrc: round2(pay.CRC),
+        payableClp: round2(pay.CLP),
         pendingCount,
         periodProfitUsd: round2(periodProfitUsd),
         periodProfitVes: round2(periodProfitVes),
@@ -452,7 +501,7 @@
       this.notify();
 
       try {
-        const [dolarRes, binanceRes, penRes, eurosRes, eurUsdtRes] = await Promise.allSettled([
+        const [dolarRes, binanceRes, penRes, eurosRes, eurUsdtRes, copRes, crcRes, clpRes] = await Promise.allSettled([
           fetch('https://ve.dolarapi.com/v1/dolares', {
             method: 'GET',
             cache: 'no-store',
@@ -474,6 +523,21 @@
             headers: { Accept: 'application/json' }
           }),
           fetch('https://criptoya.com/api/usdt/eur', {
+            method: 'GET',
+            cache: 'no-store',
+            headers: { Accept: 'application/json' }
+          }),
+          fetch('https://criptoya.com/api/usdt/cop', {
+            method: 'GET',
+            cache: 'no-store',
+            headers: { Accept: 'application/json' }
+          }),
+          fetch('https://criptoya.com/api/usdt/crc', {
+            method: 'GET',
+            cache: 'no-store',
+            headers: { Accept: 'application/json' }
+          }),
+          fetch('https://criptoya.com/api/usdt/clp', {
             method: 'GET',
             cache: 'no-store',
             headers: { Accept: 'application/json' }
@@ -573,6 +637,25 @@
           }
         }
 
+        const applyCryptoPair = (res, bidKey, askKey) => {
+          if (res.status !== 'fulfilled' || !res.value.ok) return;
+          return res.value.json().then((d) => {
+            const bp = d?.binancep2p;
+            const b = Number(bp?.bid ?? bp?.totalBid ?? bp?.ask) || 0;
+            const a = Number(bp?.ask ?? bp?.totalAsk ?? b) || 0;
+            if (b > 0) {
+              this.state.marketRates[bidKey] = round2(b);
+              this.state.marketRates[askKey] = round2(a);
+              gotAnyRate = true;
+            }
+          }).catch(() => {});
+        };
+        await Promise.all([
+          applyCryptoPair(copRes, 'copBid', 'copAsk'),
+          applyCryptoPair(crcRes, 'crcBid', 'crcAsk'),
+          applyCryptoPair(clpRes, 'clpBid', 'clpAsk')
+        ]);
+
         const vesRef = this.state.marketRates.binance || this.state.marketRates.paralelo || 0;
         const bcvRef = this.state.marketRates.oficial || 0;
         const penRef = this.state.marketRates.penAsk || this.state.marketRates.penBid || 0;
@@ -614,7 +697,13 @@
         currency: currency || 'USD',
         balance: round2(Number(balance) || 0),
         holder: (holder || '').trim(),
-        color: currency === 'VES' ? 'brand' : currency === 'USDT' ? 'warning' : currency === 'PEN' ? 'success' : 'info'
+        color: currency === 'VES'
+          ? 'brand'
+          : currency === 'USDT' || currency === 'EUR' || currency === 'CRC'
+            ? 'warning'
+            : currency === 'PEN' || currency === 'COP'
+              ? 'success'
+              : 'info'
       };
       this.state.accounts.push(newAcc);
       this.notify();
@@ -635,27 +724,15 @@
       if (diff === 0) return null;
 
       acc.balance = target;
-      const mr = this.state.marketRates || {};
-      const costRate = Number(this.state.settings.costRate) || Number(mr.binance) || 58.2;
-      const penUsdRate = Number(mr.penAsk) || Number(mr.penBid) || 3.5;
-      const eurUsdRate = Number(mr.eurAsk) || Number(mr.eurBid) || 0.94;
+      const rates = getUsdRateMap(this.state.marketRates || {}, this.state.settings || {});
+      const costRate = rates.VES;
 
       let profitUsd = 0;
       let profitVes = 0;
       if (isOperationalExpense) {
-        if (acc.currency === 'VES') {
-          profitVes = diff;
-          profitUsd = round2(diff / costRate);
-        } else if (acc.currency === 'PEN') {
-          profitUsd = round2(diff / penUsdRate);
-          profitVes = round2(profitUsd * costRate);
-        } else if (acc.currency === 'EUR') {
-          profitUsd = round2(diff / eurUsdRate);
-          profitVes = round2(profitUsd * costRate);
-        } else {
-          profitUsd = diff;
-          profitVes = round2(diff * costRate);
-        }
+        const usdDiv = rates[acc.currency] || 1;
+        profitUsd = round2(diff / usdDiv);
+        profitVes = acc.currency === 'VES' ? diff : round2(profitUsd * costRate);
       }
 
       const tx = {
@@ -707,24 +784,10 @@
 
       let impliedRate = 1;
       let rateUnit = '';
-      if (accIn.currency === 'VES' && accOut.currency !== 'VES') {
-        impliedRate = round2(inVal / outVal);
-        rateUnit = `VES/${accOut.currency}`;
-      } else if (accOut.currency === 'VES' && accIn.currency !== 'VES') {
-        impliedRate = round2(outVal / inVal);
-        rateUnit = `VES/${accIn.currency}`;
-      } else if (accIn.currency === 'PEN' && accOut.currency !== 'PEN') {
-        impliedRate = round2(inVal / outVal);
-        rateUnit = `PEN/${accOut.currency}`;
-      } else if (accOut.currency === 'PEN' && accIn.currency !== 'PEN') {
-        impliedRate = round2(outVal / inVal);
-        rateUnit = `PEN/${accIn.currency}`;
-      } else if (accIn.currency === 'EUR' && accOut.currency !== 'EUR') {
-        impliedRate = round2(inVal / outVal);
-        rateUnit = `EUR/${accOut.currency}`;
-      } else if (accOut.currency === 'EUR' && accIn.currency !== 'EUR') {
-        impliedRate = round2(outVal / inVal);
-        rateUnit = `EUR/${accIn.currency}`;
+      if (accOut.currency !== accIn.currency) {
+        const spec = getPairSpec(accOut.currency, accIn.currency, this.state.marketRates || {}, this.state.settings || {});
+        impliedRate = spec.mode === 'mul' ? round2(inVal / outVal) : round2(outVal / inVal);
+        rateUnit = spec.unit;
       }
 
       const tx = {
@@ -787,15 +850,10 @@
       if (!accIn || !accOut) throw new Error('Selecciona las cuentas de entrada y salida.');
 
       const [dirIn = 'USD', dirOut = 'VES'] = String(direction || 'USD_TO_VES').split('_TO_');
-      const matchesGroup = (accCurr, expectedCurr) => (
-        expectedCurr === 'USD' || expectedCurr === 'USDT'
-          ? (accCurr === 'USD' || accCurr === 'USDT')
-          : accCurr === expectedCurr
-      );
-      if (!matchesGroup(accIn.currency, dirIn)) {
+      if (accIn.currency !== dirIn) {
         throw new Error(`La cuenta de entrada debe ser en ${dirIn} (elegiste ${accIn.currency}).`);
       }
-      if (!matchesGroup(accOut.currency, dirOut)) {
+      if (accOut.currency !== dirOut) {
         throw new Error(`La cuenta de salida debe ser en ${dirOut} (elegiste ${accOut.currency}).`);
       }
 
@@ -807,7 +865,7 @@
         costRate
       });
 
-      const isUsdIn = direction === 'USD_TO_VES' || direction === 'USD_TO_PEN' || direction === 'USD_TO_EUR';
+      const isUsdIn = dirIn === 'USD' || dirIn === 'USDT';
       const inCreditAmount = isUsdIn
         ? calc.totalClientPays
         : round2(Number(amountIn) || 0);
@@ -860,16 +918,13 @@
 
       const accIn = this.getAccount(accountInId || tx.accountInId);
       if (!accIn) throw new Error('Cuenta de cobro no válida.');
-      const expectedIn = (tx.currencyIn === 'USD' || tx.currencyIn === 'USDT')
-        ? (accIn.currency === 'USD' || accIn.currency === 'USDT')
-        : accIn.currency === tx.currencyIn;
-      if (!expectedIn) {
+      if (accIn.currency !== tx.currencyIn) {
         throw new Error(`La cuenta de cobro debe ser en ${tx.currencyIn}.`);
       }
 
-      const creditAmount = (tx.currencyIn === 'VES' || tx.currencyIn === 'PEN' || tx.currencyIn === 'EUR')
-        ? round2(tx.amountIn)
-        : round2(tx.amountIn + (tx.feeUsd || 0));
+      const creditAmount = (tx.currencyIn === 'USD' || tx.currencyIn === 'USDT')
+        ? round2(tx.amountIn + (tx.feeUsd || 0))
+        : round2(tx.amountIn);
 
       accIn.balance = round2(accIn.balance + creditAmount);
       tx.accountInId = accIn.id;
@@ -891,10 +946,7 @@
 
       const accOut = this.getAccount(accountOutId || tx.accountOutId);
       if (!accOut) throw new Error('Cuenta de pago no válida.');
-      const expectedOut = (tx.currencyOut === 'USD' || tx.currencyOut === 'USDT')
-        ? (accOut.currency === 'USD' || accOut.currency === 'USDT')
-        : accOut.currency === tx.currencyOut;
-      if (!expectedOut) {
+      if (accOut.currency !== tx.currencyOut) {
         throw new Error(`La cuenta de pago debe ser en ${tx.currencyOut}.`);
       }
 
@@ -919,7 +971,8 @@
       if (tx.collected && tx.accountInId) {
         const accIn = this.getAccount(tx.accountInId);
         if (accIn) {
-          const creditAmount = tx.kind === 'remesa' && tx.currencyIn !== 'VES' && tx.currencyIn !== 'PEN' && tx.currencyIn !== 'EUR'
+          const isDollarIn = tx.currencyIn === 'USD' || tx.currencyIn === 'USDT';
+          const creditAmount = tx.kind === 'remesa' && isDollarIn
             ? round2(tx.amountIn + (tx.feeUsd || 0))
             : round2(tx.amountIn);
           accIn.balance = round2(accIn.balance - creditAmount);
