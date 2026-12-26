@@ -1154,6 +1154,7 @@
     const renderAccCard = (acc) => {
       const isNeg = acc.balance < 0;
       const hist = Store.getAccountHistory(acc.id);
+      const movLabel = hist.activeCount === 1 ? '1 movimiento' : `${hist.activeCount} movimientos`;
       const badgeColor = acc.currency === 'VES'
         ? 'bg-brand-orange-tint text-brand-orange-text'
         : acc.currency === 'USDT' || acc.currency === 'PEN'
@@ -1163,31 +1164,32 @@
             : 'bg-info-bg text-info';
 
       return `
-        <article class="bg-light-surface-card border border-light-outline rounded-lg p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+        <article class="bg-light-surface-card border border-light-outline rounded-lg p-gutter-md sm:p-gutter-lg shadow-sm flex flex-col gap-3">
           <div class="flex items-start justify-between gap-2">
-            <div class="flex flex-col min-w-0">
-              <div class="flex items-center gap-2">
-                <h3 class="font-title text-title-md text-light-on-surface truncate">${escapeHtml(acc.name)}</h3>
-                <span class="font-mono text-[11px] px-2 py-0.5 rounded-full ${badgeColor}">${escapeHtml(acc.currency)}</span>
+            <div class="flex flex-col gap-0.5 min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="font-title text-title-md text-light-on-surface">${escapeHtml(acc.name)}</h3>
+                <span class="font-mono text-[11px] px-2 py-0.5 rounded-full shrink-0 ${badgeColor}">${escapeHtml(acc.currency)}</span>
               </div>
-              <span class="font-body text-body-sm text-light-on-surface-muted truncate">${escapeHtml(acc.holder || acc.type)} · ${hist.activeCount} movs</span>
+              <span class="font-body text-body-sm text-light-on-surface-muted truncate">${escapeHtml(acc.holder || acc.type)} · ${movLabel}</span>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" data-account-history="${escapeHtml(acc.id)}" class="inline-flex items-center gap-1 font-label text-label-sm text-light-on-surface bg-light-surface hover:bg-light-outline/60 border border-light-outline px-2.5 py-1 rounded-md transition-colors">
-                <span class="material-symbols-outlined text-[15px]">history</span>
-                <span>Historial</span>
-              </button>
-              <button type="button" data-adjust-acc="${escapeHtml(acc.id)}" class="font-label text-label-sm text-brand-orange-text bg-brand-orange-tint hover:bg-brand-orange hover:text-light-on-primary px-2.5 py-1 rounded-md transition-colors">
-                Gasto / Ajuste
-              </button>
-              <button type="button" data-delete-acc="${escapeHtml(acc.id)}" title="Eliminar cuenta" aria-label="Eliminar cuenta" class="w-7 h-7 rounded-md hover:bg-error-bg text-light-on-surface-muted hover:text-error flex items-center justify-center transition-colors">
-                <span class="material-symbols-outlined text-[17px]">delete</span>
-              </button>
-            </div>
+            <button type="button" data-delete-acc="${escapeHtml(acc.id)}" title="Eliminar cuenta" aria-label="Eliminar cuenta" class="w-8 h-8 rounded-md hover:bg-error-bg text-light-on-surface-muted hover:text-error flex items-center justify-center shrink-0 transition-colors">
+              <span class="material-symbols-outlined text-[18px]">delete</span>
+            </button>
           </div>
-          <div class="flex items-baseline justify-between pt-1 border-t border-light-outline">
-            <span class="font-label text-label-sm text-light-on-surface-muted">Saldo contable</span>
-            <span class="font-headline text-headline-md tabular-nums ${isNeg ? 'text-error' : 'text-light-on-surface'}">${fmtCurrency(acc.balance, acc.currency)}</span>
+          <div class="flex items-baseline justify-between gap-2 pt-2 border-t border-light-outline">
+            <span class="font-label text-label-sm text-light-on-surface-muted shrink-0">Saldo contable</span>
+            <span class="font-headline text-headline-md tabular-nums text-right ${isNeg ? 'text-error' : 'text-light-on-surface'}">${fmtCurrency(acc.balance, acc.currency)}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-account-history="${escapeHtml(acc.id)}" class="inline-flex items-center justify-center gap-1.5 font-label text-label-sm text-light-on-surface bg-light-surface hover:bg-light-outline/60 border border-light-outline py-2 px-3 rounded-lg transition-colors">
+              <span class="material-symbols-outlined text-[16px]">history</span>
+              <span>Historial</span>
+            </button>
+            <button type="button" data-adjust-acc="${escapeHtml(acc.id)}" class="inline-flex items-center justify-center gap-1.5 font-label text-label-sm text-brand-orange-text bg-brand-orange-tint hover:bg-brand-orange hover:text-light-on-primary py-2 px-3 rounded-lg transition-colors">
+              <span class="material-symbols-outlined text-[16px]">receipt_long</span>
+              <span>Gasto / Ajuste</span>
+            </button>
           </div>
         </article>
       `;
