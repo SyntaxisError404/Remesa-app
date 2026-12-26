@@ -786,6 +786,19 @@
       const accOut = this.getAccount(accountOutId);
       if (!accIn || !accOut) throw new Error('Selecciona las cuentas de entrada y salida.');
 
+      const [dirIn = 'USD', dirOut = 'VES'] = String(direction || 'USD_TO_VES').split('_TO_');
+      const matchesGroup = (accCurr, expectedCurr) => (
+        expectedCurr === 'USD' || expectedCurr === 'USDT'
+          ? (accCurr === 'USD' || accCurr === 'USDT')
+          : accCurr === expectedCurr
+      );
+      if (!matchesGroup(accIn.currency, dirIn)) {
+        throw new Error(`La cuenta de entrada debe ser en ${dirIn} (elegiste ${accIn.currency}).`);
+      }
+      if (!matchesGroup(accOut.currency, dirOut)) {
+        throw new Error(`La cuenta de salida debe ser en ${dirOut} (elegiste ${accOut.currency}).`);
+      }
+
       const calc = this.calculateRemittance({
         direction,
         amountIn,
@@ -847,6 +860,12 @@
 
       const accIn = this.getAccount(accountInId || tx.accountInId);
       if (!accIn) throw new Error('Cuenta de cobro no válida.');
+      const expectedIn = (tx.currencyIn === 'USD' || tx.currencyIn === 'USDT')
+        ? (accIn.currency === 'USD' || accIn.currency === 'USDT')
+        : accIn.currency === tx.currencyIn;
+      if (!expectedIn) {
+        throw new Error(`La cuenta de cobro debe ser en ${tx.currencyIn}.`);
+      }
 
       const creditAmount = (tx.currencyIn === 'VES' || tx.currencyIn === 'PEN' || tx.currencyIn === 'EUR')
         ? round2(tx.amountIn)
@@ -872,6 +891,12 @@
 
       const accOut = this.getAccount(accountOutId || tx.accountOutId);
       if (!accOut) throw new Error('Cuenta de pago no válida.');
+      const expectedOut = (tx.currencyOut === 'USD' || tx.currencyOut === 'USDT')
+        ? (accOut.currency === 'USD' || accOut.currency === 'USDT')
+        : accOut.currency === tx.currencyOut;
+      if (!expectedOut) {
+        throw new Error(`La cuenta de pago debe ser en ${tx.currencyOut}.`);
+      }
 
       accOut.balance = round2(accOut.balance - tx.amountOut);
       tx.accountOutId = accOut.id;

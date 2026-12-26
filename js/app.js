@@ -996,22 +996,39 @@
     const inAccounts = accounts.filter((a) => matchGroup(a, meta.inFilter));
     const outAccounts = accounts.filter((a) => matchGroup(a, meta.outFilter));
 
-    const listIn = inAccounts.length ? inAccounts : accounts;
-    const listOut = outAccounts.length ? outAccounts : accounts;
-
-    inSelect.innerHTML = listIn.length
-      ? listIn
+    inSelect.innerHTML = inAccounts.length
+      ? inAccounts
           .map((a) => `<option value="${a.id}">${escapeHtml(a.name)} — Saldo: ${fmtCurrency(a.balance, a.currency)}</option>`)
           .join('')
-      : `<option value="">-- Crea primero una cuenta (+ Nueva cuenta) --</option>`;
-    outSelect.innerHTML = listOut.length
-      ? listOut
+      : `<option value="">-- Sin cuentas en ${meta.inUnit} (crea una abajo) --</option>`;
+    outSelect.innerHTML = outAccounts.length
+      ? outAccounts
           .map((a) => `<option value="${a.id}">${escapeHtml(a.name)} — Saldo: ${fmtCurrency(a.balance, a.currency)}</option>`)
           .join('')
-      : `<option value="">-- Crea primero una cuenta (+ Nueva cuenta) --</option>`;
+      : `<option value="">-- Sin cuentas en ${meta.outUnit} (crea una abajo) --</option>`;
 
-    if (listIn.some((a) => a.id === prevIn)) inSelect.value = prevIn;
-    if (listOut.some((a) => a.id === prevOut)) outSelect.value = prevOut;
+    const inMissEl = document.getElementById('reg-account-in-missing');
+    const outMissEl = document.getElementById('reg-account-out-missing');
+    const btnInMiss = document.getElementById('btn-reg-create-in-acc');
+    const btnOutMiss = document.getElementById('btn-reg-create-out-acc');
+    const btnStep3New = document.getElementById('btn-reg-step3-new-acc');
+
+    if (inMissEl) inMissEl.hidden = inAccounts.length > 0;
+    if (outMissEl) outMissEl.hidden = outAccounts.length > 0;
+    if (btnInMiss) {
+      btnInMiss.dataset.openNewAcc = meta.inUnit;
+      btnInMiss.textContent = `+ Crear cuenta ${meta.inUnit}`;
+    }
+    if (btnOutMiss) {
+      btnOutMiss.dataset.openNewAcc = meta.outUnit;
+      btnOutMiss.textContent = `+ Crear cuenta ${meta.outUnit}`;
+    }
+    if (btnStep3New) {
+      btnStep3New.dataset.openNewAcc = !inAccounts.length ? meta.inUnit : (!outAccounts.length ? meta.outUnit : meta.inUnit);
+    }
+
+    if (inAccounts.some((a) => a.id === prevIn)) inSelect.value = prevIn;
+    if (outAccounts.some((a) => a.id === prevOut)) outSelect.value = prevOut;
   }
 
   function updateRegisterCalculation() {
@@ -1489,6 +1506,16 @@
       ? tx.amountIn + (tx.feeUsd || 0)
       : tx.amountIn;
 
+    const normCurr = (c) => (c === 'USDT' ? 'USD' : (c || 'USD'));
+    const cIn = normCurr(tx.currencyIn);
+    const cOut = normCurr(tx.currencyOut);
+    let rateUnitLabel = cOut;
+    if (cIn === 'VES' && cOut !== 'VES') rateUnitLabel = `VES/${cOut}`;
+    else if (cOut === 'VES' && cIn !== 'VES') rateUnitLabel = `VES/${cIn}`;
+    else if (cIn === 'USD' && cOut !== 'USD') rateUnitLabel = `${cOut}/USD`;
+    else if (cOut === 'USD' && cIn !== 'USD') rateUnitLabel = `${cIn}/USD`;
+    else if ((cIn === 'PEN' && cOut === 'EUR') || (cIn === 'EUR' && cOut === 'PEN')) rateUnitLabel = 'PEN/EUR';
+
     // Acciones pendientes si falta cobrar o falta pagar
     let pendingActionsHtml = '';
     if (tx.kind === 'remesa' && tx.status !== 'anulado' && (!tx.collected || !tx.paidOut)) {
@@ -1623,7 +1650,7 @@
               </div>` : ''}
               <div class="flex justify-between">
                 <span class="text-light-on-surface-muted">Tasa aplicada</span>
-                <span class="font-mono text-mono-md text-light-on-surface tabular-nums">${fmtNum(tx.sellRate)} ${escapeHtml(tx.currencyOut || 'VES')}</span>
+                <span class="font-mono text-mono-md text-light-on-surface tabular-nums">${fmtNum(tx.sellRate)} ${escapeHtml(rateUnitLabel)}</span>
               </div>
               <div class="flex justify-between pt-2 border-t border-light-outline">
                 <span class="font-title text-title-md text-light-on-surface">Monto acreditado</span>
@@ -1663,7 +1690,7 @@
         `Cliente: ${tx.clientName}`,
         `Destino: ${tx.recipientInfo}`,
         `Monto recibido: *${fmtCurrency(totalClientPaid, tx.currencyIn)}*`,
-        `Tasa aplicada: ${fmtNum(tx.sellRate)} ${tx.currencyOut || 'VES'}`,
+        `Tasa aplicada: ${fmtNum(tx.sellRate)} ${rateUnitLabel}`,
         `Total acreditado: *${fmtCurrency(tx.amountOut, tx.currencyOut)}*`,
         `Referencia pago: *${tx.refOut || 'En proceso'}*`,
         `Estado: ${tx.paidOut ? 'Pagado / Completado' : 'En proceso de dispersión'}`
@@ -1922,15 +1949,19 @@
       document.getElementById('settle-desc').textContent =
         `Confirmar entrada de ${fmtCurrency(amt, tx.currencyIn)} de ${tx.clientName} (#${tx.id}).`;
       const accs = Store.state.accounts.filter((a) => filterByCurr(a, tx.currencyIn));
-      sel.innerHTML = accs.map((a) => `<option value="${a.id}">${escapeHtml(a.name)} (${fmtCurrency(a.balance, a.currency)})</option>`).join('');
-      sel.value = tx.accountInId;
+      sel.innerHTML = accs.length
+        ? accs.map((a) => `<option value="${a.id}">${escapeHtml(a.name)} (${fmtCurrency(a.balance, a.currency)})</option>`).join('')
+        : `<option value="">-- Sin cuentas en ${escapeHtml(tx.currencyIn)} --</option>`;
+      if (accs.some((a) => a.id === tx.accountInId)) sel.value = tx.accountInId;
     } else {
       document.getElementById('settle-title').textContent = 'Confirmar pago en destino';
       document.getElementById('settle-desc').textContent =
         `Descontar ${fmtCurrency(tx.amountOut, tx.currencyOut)} pagados a ${tx.recipientInfo} (#${tx.id}).`;
       const accs = Store.state.accounts.filter((a) => filterByCurr(a, tx.currencyOut));
-      sel.innerHTML = accs.map((a) => `<option value="${a.id}">${escapeHtml(a.name)} (${fmtCurrency(a.balance, a.currency)})</option>`).join('');
-      sel.value = tx.accountOutId;
+      sel.innerHTML = accs.length
+        ? accs.map((a) => `<option value="${a.id}">${escapeHtml(a.name)} (${fmtCurrency(a.balance, a.currency)})</option>`).join('')
+        : `<option value="">-- Sin cuentas en ${escapeHtml(tx.currencyOut)} --</option>`;
+      if (accs.some((a) => a.id === tx.accountOutId)) sel.value = tx.accountOutId;
     }
     openModal('modal-settle');
   }
@@ -2579,8 +2610,12 @@
       e.target.reset();
       setMoneyInput(document.getElementById('acc-balance'), 0);
       syncRegisterAccountOptions();
+      const inSel = document.getElementById('reg-account-in');
+      const outSel = document.getElementById('reg-account-out');
+      if (inSel && [...inSel.options].some((o) => o.value === acc.id)) inSel.value = acc.id;
+      if (outSel && [...outSel.options].some((o) => o.value === acc.id)) outSel.value = acc.id;
       updateRegisterCalculation();
-      showToast(`Cuenta ${acc.name} creada.`);
+      showToast(`Cuenta ${acc.name} (${acc.currency}) creada.`);
     });
 
     // Modal Fondeo / Cambio Tasa Implícita + Submit
@@ -2662,14 +2697,18 @@
       const accId = document.getElementById('settle-account').value;
       const ref = document.getElementById('settle-ref').value;
 
-      if (mode === 'collect') {
-        Store.settleCollection(txId, accId, ref);
-        showToast('Cobro confirmado y sumado a tu cuenta.');
-      } else {
-        Store.settlePayout(txId, accId, ref);
-        showToast('Pago confirmado y descontado de tu cuenta.');
+      try {
+        if (mode === 'collect') {
+          Store.settleCollection(txId, accId, ref);
+          showToast('Cobro confirmado y sumado a tu cuenta.');
+        } else {
+          Store.settlePayout(txId, accId, ref);
+          showToast('Pago confirmado y descontado de tu cuenta.');
+        }
+        closeModal('modal-settle');
+      } catch (err) {
+        alert(err.message);
       }
-      closeModal('modal-settle');
     });
 
     // Configuración de Tasas y Negocio

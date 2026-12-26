@@ -830,7 +830,7 @@
           <section id="reg-panel-3" class="reg-panel flex flex-col gap-gutter-md" hidden>
             <div class="flex items-center justify-between">
               <h2 class="font-headline text-headline-md text-light-on-surface">Cuentas de entrada y salida</h2>
-              <button type="button" data-open-new-acc="USD"
+              <button type="button" id="btn-reg-step3-new-acc" data-open-new-acc="USD"
                 class="font-label text-label-md text-brand-orange-text hover:underline">+ Nueva cuenta</button>
             </div>
 
@@ -848,6 +848,12 @@
                 class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-body text-body-md text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
                 <!-- Opciones JS -->
               </select>
+              <div id="reg-account-in-missing" hidden
+                class="bg-warning-bg text-warning rounded-md px-3 py-2 flex items-center justify-between gap-2 text-body-sm">
+                <span id="reg-account-in-missing-text">Necesitas una cuenta en esta moneda.</span>
+                <button type="button" id="btn-reg-create-in-acc" data-open-new-acc="USD"
+                  class="font-label text-label-sm underline shrink-0">+ Crear cuenta</button>
+              </div>
 
               <label
                 class="flex items-center justify-between bg-light-surface rounded-md p-gutter-md cursor-pointer border border-light-outline">
@@ -876,6 +882,12 @@
                 class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-body text-body-md text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
                 <!-- Opciones JS -->
               </select>
+              <div id="reg-account-out-missing" hidden
+                class="bg-warning-bg text-warning rounded-md px-3 py-2 flex items-center justify-between gap-2 text-body-sm">
+                <span id="reg-account-out-missing-text">Necesitas una cuenta en esta moneda.</span>
+                <button type="button" id="btn-reg-create-out-acc" data-open-new-acc="VES"
+                  class="font-label text-label-sm underline shrink-0">+ Crear cuenta</button>
+              </div>
               <p id="reg-balance-warning" hidden
                 class="font-body text-body-sm text-warning bg-warning-bg px-3 py-2 rounded-md">
                 Atención: El monto supera el saldo actual registrado en esta cuenta (quedará en negativo o puedes
@@ -1795,8 +1807,8 @@
 
   <!-- Scripts de la Aplicación (sin CORS en file://) -->
   <script src="js/data.js?v=4"></script>
-  <script src="js/store.js?v=6"></script>
-  <script src="js/app.js?v=22"></script>
+  <script src="js/store.js?v=7"></script>
+  <script src="js/app.js?v=23"></script>
 </body>
 
 </html>
