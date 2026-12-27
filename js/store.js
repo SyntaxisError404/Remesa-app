@@ -154,12 +154,19 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.accounts) && Array.isArray(parsed.transactions)) {
+          const savedSettings = parsed.settings || {};
           parsed.settings = {
             ...defaults.settings,
-            ...(parsed.settings || {})
+            ...savedSettings
           };
           if (parsed.settings.businessName === 'VíaPay Control' || parsed.settings.businessName === 'REMESASTORRES') {
             parsed.settings.businessName = 'REMESAS TORRES';
+          }
+          if (!savedSettings.rate990PresetApplied) {
+            parsed.settings.sellRate = 990.00;
+            parsed.settings.autoRateMode = 'manual';
+            parsed.settings.rate990PresetApplied = true;
+            saveState(parsed);
           }
           parsed.marketRates = {
             ...defaults.marketRates,
@@ -495,6 +502,10 @@
         if (binanceOrPar > 0) {
           st.costRate = round2(binanceOrPar);
           st.sellRate = round2(binanceOrPar * (1 - pct / 100));
+        }
+      } else if (st.autoRateMode === 'manual') {
+        if ((Number(st.costRate) || 0) <= 0 && binanceOrPar > 0) {
+          st.costRate = round2(binanceOrPar);
         }
       }
     },

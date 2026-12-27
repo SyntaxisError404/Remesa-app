@@ -10,9 +10,10 @@
         businessName: 'REMESAS TORRES',
         operatorName: 'OPERADOR',
         operatorRole: 'Libro Mayor · USD / VES',
-        sellRate: 0.00,              // Se actualiza en vivo desde DolarApi (BCV)
-        costRate: 0.00,              // Se actualiza en vivo desde DolarApi (Paralelo)
-        autoRateMode: 'bcv_paralelo', // 'bcv_paralelo' | 'paralelo_spread' | 'manual'
+        sellRate: 990.00,              // Tasa Remesas Torres fijada temporalmente en 990 Bs
+        costRate: 0.00,                // Se actualiza en vivo desde Binance P2P (CriptoYa)
+        autoRateMode: 'manual',        // 'bcv_paralelo' | 'paralelo_spread' | 'manual'
+        rate990PresetApplied: true,
         autoSpreadPct: 5.0,
         defaultFeeUsd: 0.00,
         dailyGoalUsd: 150.00
