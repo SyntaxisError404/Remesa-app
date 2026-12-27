@@ -784,6 +784,34 @@
     document.getElementById('metric-liquidity-clp').textContent = `$${fmtNum(metrics.totalClpLiquidity)} CLP`;
     document.getElementById('metric-liquidity-clp-eq').textContent = `≈ $${fmtNum(metrics.clpInUsdEquivalent)} USD`;
 
+    // Banner de primeros pasos cuando aún no hay cuentas registradas
+    const onboardingBanner = document.getElementById('dashboard-onboarding-banner');
+    if (onboardingBanner) onboardingBanner.hidden = Store.state.accounts.length > 0;
+
+    // Mostrar siempre USD/USDT/VES; mostrar otras monedas solo si tienen cuenta o saldo
+    const optionalLiquidityMap = [
+      ['EUR', metrics.totalEurLiquidity],
+      ['PEN', metrics.totalPenLiquidity],
+      ['COP', metrics.totalCopLiquidity],
+      ['CRC', metrics.totalCrcLiquidity],
+      ['CLP', metrics.totalClpLiquidity]
+    ];
+    const visibleLiqCards = ['USD', 'USDT', 'VES']
+      .map((c) => document.querySelector(`[data-liq-card="${c}"]`))
+      .filter(Boolean);
+    optionalLiquidityMap.forEach(([code, bal]) => {
+      const card = document.querySelector(`[data-liq-card="${code}"]`);
+      if (!card) return;
+      const hasAcc = Store.state.accounts.some((a) => a.currency === code);
+      const show = hasAcc || Math.abs(bal || 0) >= 0.005;
+      card.hidden = !show;
+      if (show) visibleLiqCards.push(card);
+    });
+    visibleLiqCards.forEach((card, idx) => {
+      const spanTwo = visibleLiqCards.length % 2 === 1 && idx === visibleLiqCards.length - 1;
+      card.classList.toggle('col-span-2', spanTwo);
+    });
+
     const firstPending = (byCurr, fallback) => {
       for (const c of ['USD', 'USDT', 'EUR', 'PEN', 'COP', 'CRC', 'CLP', 'VES']) {
         if ((byCurr?.[c] || 0) > 0) return fmtCurrency(byCurr[c], c);
@@ -1012,6 +1040,11 @@
     if (sellLbl) sellLbl.textContent = meta.regSellLabel;
     if (costLbl) costLbl.textContent = meta.regCostLabel;
 
+    const inHeading = document.getElementById('reg-account-in-heading');
+    const outHeading = document.getElementById('reg-account-out-heading');
+    if (inHeading) inHeading.textContent = `1. Donde recibes (${meta.inUnit})`;
+    if (outHeading) outHeading.textContent = `2. De donde pagas (${meta.outUnit})`;
+
     const calc = Store.calculateRemittance({ direction, amountIn, feeUsd, sellRate, costRate });
 
     document.getElementById('reg-amount-out').textContent = fmtNum(calc.amountOut);
@@ -1166,8 +1199,17 @@
       panel.hidden = idx + 1 !== UIState.regStep;
     });
     document.querySelectorAll('.reg-step-bar').forEach((bar, idx) => {
-      bar.classList.toggle('bg-brand-orange', idx + 1 <= UIState.regStep);
-      bar.classList.toggle('bg-light-outline', idx + 1 > UIState.regStep);
+      const doneOrActive = idx + 1 <= UIState.regStep;
+      const track = bar.querySelector('.reg-step-track');
+      const lbl = bar.querySelector('.reg-step-label');
+      if (track) {
+        track.classList.toggle('bg-brand-orange', doneOrActive);
+        track.classList.toggle('bg-light-outline', !doneOrActive);
+      }
+      if (lbl) {
+        lbl.classList.toggle('text-brand-orange-text', doneOrActive);
+        lbl.classList.toggle('text-light-on-surface-muted', !doneOrActive);
+      }
     });
 
     document.getElementById('reg-step-counter').textContent = `Paso ${UIState.regStep} de 4`;
@@ -1202,21 +1244,7 @@
   }
 
   function renderAccountsView(metrics) {
-    document.getElementById('accounts-total-usd').textContent = `$${fmtNum(metrics.totalUsdLiquidity)} USD`;
-    document.getElementById('accounts-total-ves').textContent = `${fmtNum(metrics.totalVesLiquidity)} VES`;
-    document.getElementById('accounts-total-pen').textContent = `S/ ${fmtNum(metrics.totalPenLiquidity)} PEN`;
-    document.getElementById('accounts-total-eur').textContent = `€ ${fmtNum(metrics.totalEurLiquidity)} EUR`;
-    document.getElementById('accounts-total-cop').textContent = `$${fmtNum(metrics.totalCopLiquidity)} COP`;
-    document.getElementById('accounts-total-crc').textContent = `₡ ${fmtNum(metrics.totalCrcLiquidity)} CRC`;
-    document.getElementById('accounts-total-clp').textContent = `$${fmtNum(metrics.totalClpLiquidity)} CLP`;
-
-    const usdAccounts = Store.state.accounts.filter((a) => a.currency === 'USD' || a.currency === 'USDT');
-    const vesAccounts = Store.state.accounts.filter((a) => a.currency === 'VES');
-    const penAccounts = Store.state.accounts.filter((a) => a.currency === 'PEN');
-    const eurAccounts = Store.state.accounts.filter((a) => a.currency === 'EUR');
-    const copAccounts = Store.state.accounts.filter((a) => a.currency === 'COP');
-    const crcAccounts = Store.state.accounts.filter((a) => a.currency === 'CRC');
-    const clpAccounts = Store.state.accounts.filter((a) => a.currency === 'CLP');
+    const groupsContainer = document.getElementById('accounts-groups-container');
 
     const renderAccCard = (acc) => {
       const isNeg = acc.balance < 0;
@@ -1262,54 +1290,53 @@
       `;
     };
 
-    document.getElementById('accounts-list-usd').innerHTML = usdAccounts.length
-      ? usdAccounts.map(renderAccCard).join('')
-      : `<div class="bg-light-surface-card border border-dashed border-light-outline rounded-lg p-gutter-lg text-center flex flex-col items-center gap-2">
-           <span class="font-body text-body-sm text-light-on-surface-muted">Sin cajas ni billeteras en USD / USDT todavía.</span>
-           <button type="button" data-open-new-acc="USD" class="font-label text-label-sm text-brand-orange-text bg-brand-orange-tint px-3 py-1.5 rounded-full hover:bg-brand-orange hover:text-light-on-primary transition-colors">+ Agregar cuenta USD/USDT</button>
-         </div>`;
+    const groupDefs = [
+      { code: 'USD', title: 'Cuentas en Dólares (USD)', total: metrics.totalUsdOnly, color: 'text-info' },
+      { code: 'USDT', title: 'Cuentas en Tether (USDT)', total: metrics.totalUsdtOnly, color: 'text-success' },
+      { code: 'VES', title: 'Cuentas en Bolívares (VES)', total: metrics.totalVesLiquidity, color: 'text-brand-orange-text' },
+      { code: 'EUR', title: 'Cuentas en Euros (EUR)', total: metrics.totalEurLiquidity, color: 'text-warning' },
+      { code: 'PEN', title: 'Cuentas en Soles (PEN)', total: metrics.totalPenLiquidity, color: 'text-success' },
+      { code: 'COP', title: 'Cuentas en Pesos Col. (COP)', total: metrics.totalCopLiquidity, color: 'text-warning' },
+      { code: 'CRC', title: 'Cuentas en Colones CR (CRC)', total: metrics.totalCrcLiquidity, color: 'text-info' },
+      { code: 'CLP', title: 'Cuentas en Pesos Chilenos (CLP)', total: metrics.totalClpLiquidity, color: 'text-info' }
+    ];
 
-    document.getElementById('accounts-list-ves').innerHTML = vesAccounts.length
-      ? vesAccounts.map(renderAccCard).join('')
-      : `<div class="bg-light-surface-card border border-dashed border-light-outline rounded-lg p-gutter-lg text-center flex flex-col items-center gap-2">
-           <span class="font-body text-body-sm text-light-on-surface-muted">Sin cuentas bancarias en Bolívares (VES) todavía.</span>
-           <button type="button" data-open-new-acc="VES" class="font-label text-label-sm text-brand-orange-text bg-brand-orange-tint px-3 py-1.5 rounded-full hover:bg-brand-orange hover:text-light-on-primary transition-colors">+ Agregar banco VES</button>
-         </div>`;
+    const activeGroups = groupDefs
+      .map((def) => ({
+        ...def,
+        items: Store.state.accounts.filter((a) => a.currency === def.code)
+      }))
+      .filter((g) => g.items.length > 0);
 
-    document.getElementById('accounts-list-pen').innerHTML = penAccounts.length
-      ? penAccounts.map(renderAccCard).join('')
-      : `<div class="bg-light-surface-card border border-dashed border-light-outline rounded-lg p-gutter-lg text-center flex flex-col items-center gap-2">
-           <span class="font-body text-body-sm text-light-on-surface-muted">Sin cuentas en Soles (PEN) todavía (ej. Yape, Plin, BCP, Interbank).</span>
-           <button type="button" data-open-new-acc="PEN" class="font-label text-label-sm text-brand-orange-text bg-brand-orange-tint px-3 py-1.5 rounded-full hover:bg-brand-orange hover:text-light-on-primary transition-colors">+ Agregar cuenta Soles (PEN)</button>
-         </div>`;
-
-    document.getElementById('accounts-list-eur').innerHTML = eurAccounts.length
-      ? eurAccounts.map(renderAccCard).join('')
-      : `<div class="bg-light-surface-card border border-dashed border-light-outline rounded-lg p-gutter-lg text-center flex flex-col items-center gap-2">
-           <span class="font-body text-body-sm text-light-on-surface-muted">Sin cuentas en Euros (EUR) todavía (ej. Bizum, Revolut, IBAN, Efectivo).</span>
-           <button type="button" data-open-new-acc="EUR" class="font-label text-label-sm text-brand-orange-text bg-brand-orange-tint px-3 py-1.5 rounded-full hover:bg-brand-orange hover:text-light-on-primary transition-colors">+ Agregar cuenta Euros (EUR)</button>
-         </div>`;
-
-    document.getElementById('accounts-list-cop').innerHTML = copAccounts.length
-      ? copAccounts.map(renderAccCard).join('')
-      : `<div class="bg-light-surface-card border border-dashed border-light-outline rounded-lg p-gutter-lg text-center flex flex-col items-center gap-2">
-           <span class="font-body text-body-sm text-light-on-surface-muted">Sin cuentas en Pesos Colombianos (COP) todavía (ej. Bancolombia, Nequi, Daviplata).</span>
-           <button type="button" data-open-new-acc="COP" class="font-label text-label-sm text-brand-orange-text bg-brand-orange-tint px-3 py-1.5 rounded-full hover:bg-brand-orange hover:text-light-on-primary transition-colors">+ Agregar cuenta COP</button>
-         </div>`;
-
-    document.getElementById('accounts-list-crc').innerHTML = crcAccounts.length
-      ? crcAccounts.map(renderAccCard).join('')
-      : `<div class="bg-light-surface-card border border-dashed border-light-outline rounded-lg p-gutter-lg text-center flex flex-col items-center gap-2">
-           <span class="font-body text-body-sm text-light-on-surface-muted">Sin cuentas en Colones de Costa Rica (CRC) todavía (ej. SINPE Móvil, BAC, BCR).</span>
-           <button type="button" data-open-new-acc="CRC" class="font-label text-label-sm text-brand-orange-text bg-brand-orange-tint px-3 py-1.5 rounded-full hover:bg-brand-orange hover:text-light-on-primary transition-colors">+ Agregar cuenta CRC</button>
-         </div>`;
-
-    document.getElementById('accounts-list-clp').innerHTML = clpAccounts.length
-      ? clpAccounts.map(renderAccCard).join('')
-      : `<div class="col-span-full bg-light-surface-card border border-dashed border-light-outline rounded-lg p-gutter-lg text-center flex flex-col items-center gap-2">
-           <span class="font-body text-body-sm text-light-on-surface-muted">Sin cuentas en Pesos Chilenos (CLP) todavía (ej. CuentaRUT, Banco de Chile, Santander).</span>
-           <button type="button" data-open-new-acc="CLP" class="font-label text-label-sm text-brand-orange-text bg-brand-orange-tint px-3 py-1.5 rounded-full hover:bg-brand-orange hover:text-light-on-primary transition-colors">+ Agregar cuenta CLP</button>
-         </div>`;
+    if (groupsContainer) {
+      if (!activeGroups.length) {
+        groupsContainer.innerHTML = `
+          <div class="col-span-full bg-light-surface-card border border-light-outline rounded-xl p-gutter-xl text-center flex flex-col items-center gap-2">
+            <div class="w-11 h-11 rounded-full bg-brand-orange-tint text-brand-orange-text flex items-center justify-center">
+              <span class="material-symbols-outlined text-[24px]">account_balance_wallet</span>
+            </div>
+            <h2 class="font-title text-title-md text-light-on-surface">Todavía no tienes cuentas registradas</h2>
+            <p class="font-body text-body-sm text-light-on-surface-muted max-w-sm">
+              Toca una moneda abajo para agregar tu primer banco, Zelle, Binance o efectivo y empezar a llevar el saldo.
+            </p>
+          </div>`;
+      } else {
+        groupsContainer.innerHTML = activeGroups
+          .map((g, idx) => {
+            const spanTwo = activeGroups.length % 2 === 1 && idx === activeGroups.length - 1;
+            const listClass = spanTwo ? 'grid grid-cols-1 lg:grid-cols-2 gap-gutter-sm' : 'flex flex-col gap-gutter-sm';
+            return `
+              <div class="flex flex-col gap-gutter-sm ${spanTwo ? 'lg:col-span-2' : ''}">
+                <div class="flex items-center justify-between gap-2">
+                  <h2 class="font-label text-label-md text-light-on-surface-muted">${g.title}</h2>
+                  <span class="font-mono text-mono-md ${g.color} font-semibold tabular-nums">${fmtCurrency(g.total, g.code)}</span>
+                </div>
+                <div class="${listClass}">${g.items.map(renderAccCard).join('')}</div>
+              </div>`;
+          })
+          .join('');
+      }
+    }
 
     // Cuentas por Cobrar y Por Pagar
     const activeTxs = Store.state.transactions.filter((t) => t.kind === 'remesa' && t.status !== 'anulado');
@@ -2422,6 +2449,19 @@
       const tutorialBtn = e.target.closest('[data-action="open-tutorial"]');
       if (tutorialBtn) {
         openTutorial(1);
+        return;
+      }
+
+      const focusRateBtn = e.target.closest('[data-action="focus-quick-rate"]');
+      if (focusRateBtn) {
+        const rateInput = document.getElementById('quick-rate-sell');
+        if (rateInput) {
+          rateInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setTimeout(() => {
+            rateInput.focus();
+            rateInput.select();
+          }, 220);
+        }
         return;
       }
 

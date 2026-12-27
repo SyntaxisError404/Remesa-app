@@ -221,18 +221,18 @@
           <button type="button" data-nav="inicio"
             class="desktop-nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-lg font-label text-label-lg transition-colors">
             <span class="material-symbols-outlined text-[21px]">home</span>
-            <span>Resumen Contable</span>
+            <span>Inicio</span>
           </button>
           <button type="button" data-nav="registrar"
             class="desktop-nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-lg font-label text-label-lg transition-colors">
             <span class="material-symbols-outlined text-[21px]">post_add</span>
-            <span>Registrar Asiento</span>
+            <span>Nueva Remesa</span>
           </button>
           <button type="button" data-nav="cuentas"
             class="desktop-nav-btn flex items-center justify-between px-3.5 py-2.5 rounded-lg font-label text-label-lg transition-colors">
             <span class="flex items-center gap-3">
               <span class="material-symbols-outlined text-[21px]">account_balance</span>
-              <span>Cajas y Deudas</span>
+              <span>Cuentas y Deudas</span>
             </span>
             <span id="sidebar-pending-badge" hidden
               class="bg-brand-orange text-light-on-primary font-mono text-[11px] px-2 py-0.5 rounded-full tabular-nums">0</span>
@@ -240,18 +240,18 @@
           <button type="button" data-nav="historial"
             class="desktop-nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-lg font-label text-label-lg transition-colors">
             <span class="material-symbols-outlined text-[21px]">menu_book</span>
-            <span>Libro Diario</span>
+            <span>Historial</span>
           </button>
           <button type="button" data-nav="clientes"
             class="desktop-nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-lg font-label text-label-lg transition-colors">
             <span class="material-symbols-outlined text-[21px]">group</span>
-            <span>Clientes y Destinos</span>
+            <span>Clientes</span>
           </button>
           <div class="border-t border-light-outline my-1"></div>
           <button type="button" data-nav="cierre"
             class="desktop-nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-lg font-label text-label-lg transition-colors">
             <span class="material-symbols-outlined text-[21px]">fact_check</span>
-            <span>Tasas y Arqueo</span>
+            <span>Tasas y Cierre</span>
           </button>
           <button type="button" data-action="open-tutorial"
             class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg font-label text-label-lg text-light-on-surface-muted hover:bg-light-surface transition-colors">
@@ -323,6 +323,32 @@
 
         <main class="px-page-margin lg:px-0 flex flex-col gap-gutter-lg">
 
+          <!-- Guía rápida inicial (solo visible si aún no hay cuentas creadas) -->
+          <section id="dashboard-onboarding-banner" hidden aria-label="Primeros pasos"
+            class="bg-brand-orange-tint border border-brand-orange-soft rounded-xl p-gutter-md sm:p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-start gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-full bg-brand-orange text-light-on-primary flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px]">rocket_launch</span>
+              </div>
+              <div class="flex flex-col min-w-0">
+                <h2 class="font-title text-title-md text-light-on-surface">Empieza en 2 pasos</h2>
+                <p class="font-body text-body-sm text-light-on-surface-muted">Agrega tu primera cuenta bancaria o billetera y ajusta tu tasa del día.</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
+              <button type="button" data-open-new-acc="USD"
+                class="inline-flex items-center justify-center gap-1.5 bg-brand-orange hover:bg-brand-orange-soft text-light-on-primary font-label text-label-md px-3.5 py-2.5 rounded-lg transition-colors">
+                <span class="material-symbols-outlined text-[18px]">add_card</span>
+                <span>1. Crear cuenta</span>
+              </button>
+              <button type="button" data-action="focus-quick-rate"
+                class="inline-flex items-center justify-center gap-1.5 bg-light-surface-card border border-brand-orange-soft text-brand-orange-text hover:bg-brand-orange hover:text-light-on-primary font-label text-label-md px-3.5 py-2.5 rounded-lg transition-colors">
+                <span class="material-symbols-outlined text-[18px]">edit</span>
+                <span>2. Ajustar tasa</span>
+              </button>
+            </div>
+          </section>
+
           <!-- Grid superior en Desktop: Tarjeta Carbón + Resumen de Liquidez -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
 
@@ -388,7 +414,7 @@
             <!-- Tarjetas de Liquidez en Cajas y Deudas -->
             <div class="lg:col-span-5 grid grid-cols-2 gap-gutter-sm">
               <!-- Liquidez USD -->
-              <button type="button" data-nav="cuentas"
+              <button type="button" data-nav="cuentas" data-liq-card="USD"
                 class="bg-light-surface-card border border-light-outline hover:border-brand-orange rounded-lg p-gutter-md shadow-sm text-left flex flex-col justify-between gap-1 transition-colors">
                 <div class="flex items-center justify-between w-full">
                   <span class="font-label text-label-sm text-light-on-surface-muted">Caja USD</span>
@@ -400,7 +426,7 @@
               </button>
 
               <!-- Liquidez USDT -->
-              <button type="button" data-nav="cuentas"
+              <button type="button" data-nav="cuentas" data-liq-card="USDT"
                 class="bg-light-surface-card border border-light-outline hover:border-brand-orange rounded-lg p-gutter-md shadow-sm text-left flex flex-col justify-between gap-1 transition-colors">
                 <div class="flex items-center justify-between w-full">
                   <span class="font-label text-label-sm text-light-on-surface-muted">Caja USDT</span>
@@ -412,7 +438,7 @@
               </button>
 
               <!-- Liquidez VES -->
-              <button type="button" data-nav="cuentas"
+              <button type="button" data-nav="cuentas" data-liq-card="VES"
                 class="bg-light-surface-card border border-light-outline hover:border-brand-orange rounded-lg p-gutter-md shadow-sm text-left flex flex-col justify-between gap-1 transition-colors">
                 <div class="flex items-center justify-between w-full">
                   <span class="font-label text-label-sm text-light-on-surface-muted">Caja VES</span>
@@ -425,7 +451,7 @@
               </button>
 
               <!-- Liquidez EUR (Euros) -->
-              <button type="button" data-nav="cuentas"
+              <button type="button" data-nav="cuentas" data-liq-card="EUR" hidden
                 class="bg-light-surface-card border border-light-outline hover:border-brand-orange rounded-lg p-gutter-md shadow-sm text-left flex flex-col justify-between gap-1 transition-colors">
                 <div class="flex items-center justify-between w-full">
                   <span class="font-label text-label-sm text-light-on-surface-muted">Caja EUR</span>
@@ -438,7 +464,7 @@
               </button>
 
               <!-- Liquidez PEN (Soles) -->
-              <button type="button" data-nav="cuentas"
+              <button type="button" data-nav="cuentas" data-liq-card="PEN" hidden
                 class="bg-light-surface-card border border-light-outline hover:border-brand-orange rounded-lg p-gutter-md shadow-sm text-left flex flex-col justify-between gap-1 transition-colors">
                 <div class="flex items-center justify-between w-full">
                   <span class="font-label text-label-sm text-light-on-surface-muted">Soles (PEN)</span>
@@ -451,7 +477,7 @@
               </button>
 
               <!-- Liquidez COP (Pesos Colombianos) -->
-              <button type="button" data-nav="cuentas"
+              <button type="button" data-nav="cuentas" data-liq-card="COP" hidden
                 class="bg-light-surface-card border border-light-outline hover:border-brand-orange rounded-lg p-gutter-md shadow-sm text-left flex flex-col justify-between gap-1 transition-colors">
                 <div class="flex items-center justify-between w-full">
                   <span class="font-label text-label-sm text-light-on-surface-muted">Pesos Col. (COP)</span>
@@ -464,7 +490,7 @@
               </button>
 
               <!-- Liquidez CRC (Colones Costa Rica) -->
-              <button type="button" data-nav="cuentas"
+              <button type="button" data-nav="cuentas" data-liq-card="CRC" hidden
                 class="bg-light-surface-card border border-light-outline hover:border-brand-orange rounded-lg p-gutter-md shadow-sm text-left flex flex-col justify-between gap-1 transition-colors">
                 <div class="flex items-center justify-between w-full">
                   <span class="font-label text-label-sm text-light-on-surface-muted">Colones CR (CRC)</span>
@@ -477,7 +503,7 @@
               </button>
 
               <!-- Liquidez CLP (Pesos Chilenos) -->
-              <button type="button" data-nav="cuentas"
+              <button type="button" data-nav="cuentas" data-liq-card="CLP" hidden
                 class="bg-light-surface-card border border-light-outline hover:border-brand-orange rounded-lg p-gutter-md shadow-sm text-left flex flex-col justify-between gap-1 transition-colors">
                 <div class="flex items-center justify-between w-full">
                   <span class="font-label text-label-sm text-light-on-surface-muted">Pesos Chi. (CLP)</span>
@@ -576,13 +602,13 @@
           </section>
 
           <!-- Circular Quick Actions -->
-          <section aria-label="Accesos rápidos contables" class="grid grid-cols-4 gap-gutter-sm">
+          <section aria-label="Accesos rápidos" class="grid grid-cols-4 gap-gutter-sm">
             <button type="button" data-nav="registrar" class="flex flex-col items-center gap-1.5 group">
               <div
                 class="w-12 h-12 rounded-full bg-brand-orange-tint text-brand-orange-text flex items-center justify-center group-hover:bg-brand-orange group-hover:text-light-on-primary transition-colors">
                 <span class="material-symbols-outlined text-[22px]" aria-hidden="true">post_add</span>
               </div>
-              <span class="font-label text-label-sm text-light-on-surface text-center">Asentar</span>
+              <span class="font-label text-label-sm text-light-on-surface text-center">Remesa</span>
             </button>
             <button type="button" data-nav="cuentas" class="flex flex-col items-center gap-1.5 group">
               <div
@@ -594,16 +620,16 @@
             <button type="button" id="btn-quick-expense" class="flex flex-col items-center gap-1.5 group">
               <div
                 class="w-12 h-12 rounded-full bg-light-surface-card border border-light-outline text-light-on-surface flex items-center justify-center group-hover:border-brand-orange transition-colors">
-                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">swap_vert</span>
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">receipt_long</span>
               </div>
-              <span class="font-label text-label-sm text-light-on-surface text-center">Ajuste/Gasto</span>
+              <span class="font-label text-label-sm text-light-on-surface text-center">Gasto</span>
             </button>
             <button type="button" data-nav="cierre" class="flex flex-col items-center gap-1.5 group">
               <div
                 class="w-12 h-12 rounded-full bg-light-surface-card border border-light-outline text-light-on-surface flex items-center justify-center group-hover:border-brand-orange transition-colors">
                 <span class="material-symbols-outlined text-[22px]" aria-hidden="true">fact_check</span>
               </div>
-              <span class="font-label text-label-sm text-light-on-surface text-center">Arqueo</span>
+              <span class="font-label text-label-sm text-light-on-surface text-center">Cuadrar</span>
             </button>
           </section>
 
@@ -724,10 +750,10 @@
             <!-- Últimos Asientos Contables -->
             <section aria-labelledby="recent-heading" class="lg:col-span-7 flex flex-col gap-gutter-md">
               <div class="flex items-center justify-between">
-                <h2 id="recent-heading" class="font-title text-title-md text-light-on-surface">Últimos asientos en libro
+                <h2 id="recent-heading" class="font-title text-title-md text-light-on-surface">Últimos movimientos
                 </h2>
                 <button type="button" data-nav="historial"
-                  class="font-label text-label-md text-brand-orange-text hover:underline">Ver libro diario</button>
+                  class="font-label text-label-md text-brand-orange-text hover:underline">Ver todo</button>
               </div>
 
               <div id="dashboard-recent-list" class="flex flex-col gap-gutter-sm">
@@ -750,25 +776,37 @@
               class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-card border border-light-outline text-light-on-surface hover:bg-light-surface transition-colors">
               <span class="material-symbols-outlined text-[20px]">arrow_back</span>
             </button>
-            <h1 class="font-headline text-title-md text-light-on-surface">Nuevo asiento de remesa</h1>
+            <h1 class="font-headline text-title-md text-light-on-surface">Registrar remesa</h1>
             <span id="reg-step-counter" class="font-label text-label-md text-brand-orange-text tabular-nums">Paso 1 de
               4</span>
           </div>
 
-          <!-- 4-Step Orange Progress Indicator -->
-          <div class="grid grid-cols-4 gap-1.5" role="tablist" aria-label="Pasos del registro contable">
+          <!-- 4-Step Labeled Progress Indicator -->
+          <div class="grid grid-cols-4 gap-1.5" role="tablist" aria-label="Pasos del registro de remesa">
             <button type="button" data-reg-step="1"
-              class="reg-step-bar h-1.5 rounded-full bg-brand-orange transition-colors"
-              aria-label="Paso 1: Monto y tasas"></button>
+              class="reg-step-bar flex flex-col gap-1 text-left transition-colors"
+              aria-label="Paso 1: Monto y tasas">
+              <span class="reg-step-track h-1.5 w-full rounded-full bg-brand-orange transition-colors"></span>
+              <span class="reg-step-label font-label text-[10px] sm:text-label-sm text-brand-orange-text truncate">1. Monto</span>
+            </button>
             <button type="button" data-reg-step="2"
-              class="reg-step-bar h-1.5 rounded-full bg-light-outline transition-colors"
-              aria-label="Paso 2: Cliente y destino"></button>
+              class="reg-step-bar flex flex-col gap-1 text-left transition-colors"
+              aria-label="Paso 2: Cliente y destino">
+              <span class="reg-step-track h-1.5 w-full rounded-full bg-light-outline transition-colors"></span>
+              <span class="reg-step-label font-label text-[10px] sm:text-label-sm text-light-on-surface-muted truncate">2. Cliente</span>
+            </button>
             <button type="button" data-reg-step="3"
-              class="reg-step-bar h-1.5 rounded-full bg-light-outline transition-colors"
-              aria-label="Paso 3: Cuentas y estado"></button>
+              class="reg-step-bar flex flex-col gap-1 text-left transition-colors"
+              aria-label="Paso 3: Cuentas y estado">
+              <span class="reg-step-track h-1.5 w-full rounded-full bg-light-outline transition-colors"></span>
+              <span class="reg-step-label font-label text-[10px] sm:text-label-sm text-light-on-surface-muted truncate">3. Cuentas</span>
+            </button>
             <button type="button" data-reg-step="4"
-              class="reg-step-bar h-1.5 rounded-full bg-light-outline transition-colors"
-              aria-label="Paso 4: Referencias y cierre"></button>
+              class="reg-step-bar flex flex-col gap-1 text-left transition-colors"
+              aria-label="Paso 4: Referencias y cierre">
+              <span class="reg-step-track h-1.5 w-full rounded-full bg-light-outline transition-colors"></span>
+              <span class="reg-step-label font-label text-[10px] sm:text-label-sm text-light-on-surface-muted truncate">4. Ref.</span>
+            </button>
           </div>
         </header>
 
@@ -935,7 +973,7 @@
               <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2">
                   <span class="material-symbols-outlined text-success text-[22px]">south_west</span>
-                  <h3 class="font-title text-title-md text-light-on-surface">1. Cuenta donde entra el dinero</h3>
+                  <h3 id="reg-account-in-heading" class="font-title text-title-md text-light-on-surface">1. Donde recibes el dinero</h3>
                 </div>
               </div>
 
@@ -969,7 +1007,7 @@
               <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2">
                   <span class="material-symbols-outlined text-brand-orange-text text-[22px]">north_east</span>
-                  <h3 class="font-title text-title-md text-light-on-surface">2. Cuenta de donde sale el pago</h3>
+                  <h3 id="reg-account-out-heading" class="font-title text-title-md text-light-on-surface">2. De donde pagas al destinatario</h3>
                 </div>
               </div>
 
@@ -1071,7 +1109,7 @@
       <div id="view-cuentas" class="app-view animate-view flex flex-col gap-gutter-lg" hidden>
         <header class="px-page-margin lg:px-0 pt-5 lg:pt-0 flex flex-col gap-gutter-md">
           <div class="flex items-center justify-between gap-2">
-            <h1 class="font-headline text-headline-lg text-light-on-surface">Cajas y Deudas</h1>
+            <h1 class="font-headline text-headline-lg text-light-on-surface">Cuentas y Deudas</h1>
             <div class="flex items-center gap-2">
               <button type="button" id="btn-open-exchange-modal"
                 class="inline-flex items-center gap-1.5 bg-surface-dark text-on-surface-dark font-label text-label-md px-3 py-2 rounded-lg">
@@ -1101,79 +1139,30 @@
           </div>
         </header>
 
-        <!-- Sub-panel 1: Saldos por Moneda -->
+        <!-- Sub-panel 1: Saldos por Moneda (solo muestra monedas con cuentas + acceso rápido) -->
         <section id="cuentas-panel-saldos" class="px-page-margin lg:px-0 flex flex-col gap-gutter-lg">
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
-            <!-- Columna USD / USDT -->
-            <div class="flex flex-col gap-gutter-sm">
-              <div class="flex items-center justify-between">
-                <h2 class="font-label text-label-md text-light-on-surface-muted">Cuentas en USD y USDT</h2>
-                <span id="accounts-total-usd"
-                  class="font-mono text-mono-md text-light-on-surface font-semibold tabular-nums">$0.00</span>
-              </div>
-              <div id="accounts-list-usd" class="flex flex-col gap-gutter-sm"></div>
-            </div>
-
-            <!-- Columna VES -->
-            <div class="flex flex-col gap-gutter-sm">
-              <div class="flex items-center justify-between">
-                <h2 class="font-label text-label-md text-light-on-surface-muted">Cuentas en Bolívares (VES)</h2>
-                <span id="accounts-total-ves"
-                  class="font-mono text-mono-md text-brand-orange-text font-semibold tabular-nums">0,00 VES</span>
-              </div>
-              <div id="accounts-list-ves" class="flex flex-col gap-gutter-sm"></div>
-            </div>
-
-            <!-- Columna PEN (Soles) -->
-            <div class="flex flex-col gap-gutter-sm">
-              <div class="flex items-center justify-between">
-                <h2 class="font-label text-label-md text-light-on-surface-muted">Cuentas en Soles (PEN)</h2>
-                <span id="accounts-total-pen"
-                  class="font-mono text-mono-md text-success font-semibold tabular-nums">S/ 0,00 PEN</span>
-              </div>
-              <div id="accounts-list-pen" class="flex flex-col gap-gutter-sm"></div>
-            </div>
-
-            <!-- Columna EUR (Euros) -->
-            <div class="flex flex-col gap-gutter-sm">
-              <div class="flex items-center justify-between">
-                <h2 class="font-label text-label-md text-light-on-surface-muted">Cuentas en Euros (EUR)</h2>
-                <span id="accounts-total-eur"
-                  class="font-mono text-mono-md text-warning font-semibold tabular-nums">€ 0,00 EUR</span>
-              </div>
-              <div id="accounts-list-eur" class="flex flex-col gap-gutter-sm"></div>
-            </div>
-
-            <!-- Columna COP (Pesos Colombianos) -->
-            <div class="flex flex-col gap-gutter-sm">
-              <div class="flex items-center justify-between">
-                <h2 class="font-label text-label-md text-light-on-surface-muted">Cuentas en Pesos Col. (COP)</h2>
-                <span id="accounts-total-cop"
-                  class="font-mono text-mono-md text-warning font-semibold tabular-nums">$0,00 COP</span>
-              </div>
-              <div id="accounts-list-cop" class="flex flex-col gap-gutter-sm"></div>
-            </div>
-
-            <!-- Columna CRC (Colones de Costa Rica) -->
-            <div class="flex flex-col gap-gutter-sm">
-              <div class="flex items-center justify-between">
-                <h2 class="font-label text-label-md text-light-on-surface-muted">Cuentas en Colones CR (CRC)</h2>
-                <span id="accounts-total-crc"
-                  class="font-mono text-mono-md text-info font-semibold tabular-nums">₡ 0,00 CRC</span>
-              </div>
-              <div id="accounts-list-crc" class="flex flex-col gap-gutter-sm"></div>
-            </div>
-
-            <!-- Columna CLP (Pesos Chilenos) -->
-            <div class="flex flex-col gap-gutter-sm lg:col-span-2">
-              <div class="flex items-center justify-between">
-                <h2 class="font-label text-label-md text-light-on-surface-muted">Cuentas en Pesos Chilenos (CLP)</h2>
-                <span id="accounts-total-clp"
-                  class="font-mono text-mono-md text-info font-semibold tabular-nums">$0,00 CLP</span>
-              </div>
-              <div id="accounts-list-clp" class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-sm"></div>
-            </div>
+          <div id="accounts-groups-container" class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
+            <!-- Renderizado dinámico por JS -->
           </div>
+
+          <article class="bg-light-surface-card border border-dashed border-light-outline rounded-xl p-gutter-md sm:p-gutter-lg flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex flex-col gap-0.5">
+                <h2 class="font-title text-body-md font-semibold text-light-on-surface">Agregar cuenta en otra moneda</h2>
+                <span class="font-body text-body-sm text-light-on-surface-muted">Toca una moneda para registrar un banco, billetera o efectivo.</span>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" data-open-new-acc="USD" class="font-label text-label-sm text-brand-orange-text bg-brand-orange-tint hover:bg-brand-orange hover:text-light-on-primary px-3 py-1.5 rounded-full transition-colors">+ USD</button>
+              <button type="button" data-open-new-acc="USDT" class="font-label text-label-sm text-brand-orange-text bg-brand-orange-tint hover:bg-brand-orange hover:text-light-on-primary px-3 py-1.5 rounded-full transition-colors">+ USDT</button>
+              <button type="button" data-open-new-acc="VES" class="font-label text-label-sm text-brand-orange-text bg-brand-orange-tint hover:bg-brand-orange hover:text-light-on-primary px-3 py-1.5 rounded-full transition-colors">+ VES</button>
+              <button type="button" data-open-new-acc="EUR" class="font-label text-label-sm text-brand-orange-text bg-brand-orange-tint hover:bg-brand-orange hover:text-light-on-primary px-3 py-1.5 rounded-full transition-colors">+ EUR</button>
+              <button type="button" data-open-new-acc="PEN" class="font-label text-label-sm text-brand-orange-text bg-brand-orange-tint hover:bg-brand-orange hover:text-light-on-primary px-3 py-1.5 rounded-full transition-colors">+ PEN</button>
+              <button type="button" data-open-new-acc="COP" class="font-label text-label-sm text-brand-orange-text bg-brand-orange-tint hover:bg-brand-orange hover:text-light-on-primary px-3 py-1.5 rounded-full transition-colors">+ COP</button>
+              <button type="button" data-open-new-acc="CRC" class="font-label text-label-sm text-brand-orange-text bg-brand-orange-tint hover:bg-brand-orange hover:text-light-on-primary px-3 py-1.5 rounded-full transition-colors">+ CRC</button>
+              <button type="button" data-open-new-acc="CLP" class="font-label text-label-sm text-brand-orange-text bg-brand-orange-tint hover:bg-brand-orange hover:text-light-on-primary px-3 py-1.5 rounded-full transition-colors">+ CLP</button>
+            </div>
+          </article>
         </section>
 
         <!-- Sub-panel 2: Cuentas por Cobrar y por Pagar -->
@@ -1547,7 +1536,7 @@
         <button type="button" data-nav="registrar"
           class="mobile-nav-btn w-full flex flex-col items-center gap-0.5 py-1 text-light-on-surface-muted hover:text-light-on-surface">
           <span class="material-symbols-outlined text-[22px]">post_add</span>
-          <span class="font-label text-label-sm">Asentar</span>
+          <span class="font-label text-label-sm">Remesa</span>
         </button>
       </li>
       <li>
@@ -1563,7 +1552,7 @@
         <button type="button" data-nav="historial"
           class="mobile-nav-btn w-full flex flex-col items-center gap-0.5 py-1 text-light-on-surface-muted hover:text-light-on-surface">
           <span class="material-symbols-outlined text-[22px]">history</span>
-          <span class="font-label text-label-sm">Libro</span>
+          <span class="font-label text-label-sm">Historial</span>
         </button>
       </li>
       <li>
@@ -2011,7 +2000,7 @@
   <!-- Scripts de la Aplicación (sin CORS en file://) -->
   <script src="js/data.js?v=5"></script>
   <script src="js/store.js?v=10"></script>
-  <script src="js/app.js?v=28"></script>
+  <script src="js/app.js?v=29"></script>
 </body>
 
 </html>
