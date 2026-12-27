@@ -507,18 +507,18 @@
             </div>
           </div>
 
-          <!-- Monitor Dólar Venezuela en Vivo (DolarApi.com) -->
-          <section aria-label="Cotización Dólar Venezuela en vivo"
+          <!-- Monitor Tasas del Día (Remesas Torres / Binance P2P editables) -->
+          <section aria-label="Tasas del día editables"
             class="bg-light-surface-card border border-light-outline rounded-lg p-gutter-md shadow-sm flex flex-col gap-2.5">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
                 <span id="dolarapi-status-dot" class="w-2 h-2 rounded-full bg-warning shrink-0"></span>
-                <span class="font-label text-label-md text-light-on-surface truncate">Dólar del día</span>
+                <span class="font-label text-label-md text-light-on-surface truncate">Tasas del día</span>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <span id="dolarapi-updated-label"
                   class="font-body text-[11px] text-light-on-surface-muted tabular-nums whitespace-nowrap">Sincronizando...</span>
-                <button type="button" data-action="sync-rates" title="Actualizar tasas ahora"
+                <button type="button" data-action="sync-rates" title="Actualizar referencias de mercado"
                   aria-label="Actualizar tasas del día"
                   class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-light-surface hover:bg-brand-orange-tint text-brand-orange-text border border-light-outline transition-colors">
                   <span id="icon-refresh-dolarapi" class="material-symbols-outlined text-[16px]">sync</span>
@@ -527,23 +527,51 @@
             </div>
 
             <div class="grid grid-cols-3 gap-2">
+              <label class="bg-light-surface border border-transparent focus-within:border-brand-orange rounded-md px-2.5 py-2 flex flex-col justify-between gap-0.5 min-w-0 cursor-text transition-colors">
+                <span class="flex items-center justify-between gap-1">
+                  <span class="font-label text-[10px] sm:text-[11px] text-light-on-surface-muted truncate">Remesas Torres</span>
+                  <span class="material-symbols-outlined text-[13px] text-light-on-surface-muted shrink-0">edit</span>
+                </span>
+                <div class="flex items-baseline gap-1 min-w-0">
+                  <input id="quick-rate-sell" type="text" inputmode="decimal" data-money-input="2" data-max-int="6" value="0,00" placeholder="0,00"
+                    aria-label="Tasa del día Remesas Torres"
+                    class="w-full min-w-0 bg-transparent border-0 p-0 font-mono text-[12px] sm:text-mono-md font-semibold text-light-on-surface tabular-nums focus:ring-0">
+                  <span class="font-mono text-[10px] text-light-on-surface-muted shrink-0">Bs</span>
+                </div>
+              </label>
+
+              <label class="bg-light-surface border border-transparent focus-within:border-brand-orange rounded-md px-2.5 py-2 flex flex-col justify-between gap-0.5 min-w-0 cursor-text transition-colors">
+                <span class="flex items-center justify-between gap-1">
+                  <span class="font-label text-[10px] sm:text-[11px] text-light-on-surface-muted truncate">Binance P2P</span>
+                  <span class="material-symbols-outlined text-[13px] text-brand-orange-text shrink-0">edit</span>
+                </span>
+                <div class="flex items-baseline gap-1 min-w-0">
+                  <input id="quick-rate-cost" type="text" inputmode="decimal" data-money-input="2" data-max-int="6" value="0,00" placeholder="0,00"
+                    aria-label="Tasa Binance P2P"
+                    class="w-full min-w-0 bg-transparent border-0 p-0 font-mono text-[12px] sm:text-mono-md font-semibold text-brand-orange-text tabular-nums focus:ring-0">
+                  <span class="font-mono text-[10px] text-brand-orange-text shrink-0">Bs</span>
+                </div>
+              </label>
+
               <div class="bg-light-surface rounded-md px-2.5 py-2 flex flex-col justify-between gap-0.5 min-w-0">
-                <span class="font-label text-[11px] text-light-on-surface-muted truncate">BCV Oficial</span>
-                <span id="dolarapi-bcv-val"
-                  class="font-mono text-[12px] sm:text-mono-md font-semibold text-light-on-surface tabular-nums whitespace-nowrap">-- Bs</span>
-              </div>
-              <div class="bg-light-surface rounded-md px-2.5 py-2 flex flex-col justify-between gap-0.5 min-w-0">
-                <span class="font-label text-[11px] text-light-on-surface-muted truncate">Binance P2P</span>
-                <span id="dolarapi-par-val"
-                  class="font-mono text-[12px] sm:text-mono-md font-semibold text-brand-orange-text tabular-nums whitespace-nowrap">-- Bs</span>
-              </div>
-              <div class="bg-light-surface rounded-md px-2.5 py-2 flex flex-col justify-between gap-0.5 min-w-0">
-                <span class="font-label text-[11px] text-light-on-surface-muted truncate">Brecha</span>
+                <span class="font-label text-[10px] sm:text-[11px] text-light-on-surface-muted truncate">Brecha</span>
                 <div class="flex items-baseline gap-1 min-w-0">
                   <span id="dolarapi-gap-val"
                     class="font-mono text-[12px] sm:text-mono-md font-semibold text-light-on-surface-muted tabular-nums whitespace-nowrap">--</span>
                 </div>
               </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-0.5 text-[11px] text-light-on-surface-muted">
+              <div class="flex items-center gap-2 min-w-0 truncate tabular-nums">
+                <span>Ref. BCV: <strong id="dolarapi-bcv-val" class="font-medium text-light-on-surface">-- Bs</strong></span>
+                <span aria-hidden="true">·</span>
+                <span>P2P: <strong id="dolarapi-par-val" class="font-medium text-light-on-surface">-- Bs</strong></span>
+              </div>
+              <button type="button" id="btn-rates-use-live" hidden
+                class="font-label text-[11px] text-brand-orange-text hover:underline whitespace-nowrap shrink-0">
+                Usar en vivo
+              </button>
             </div>
           </section>
 
@@ -1983,7 +2011,7 @@
   <!-- Scripts de la Aplicación (sin CORS en file://) -->
   <script src="js/data.js?v=5"></script>
   <script src="js/store.js?v=10"></script>
-  <script src="js/app.js?v=27"></script>
+  <script src="js/app.js?v=28"></script>
 </body>
 
 </html>

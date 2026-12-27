@@ -623,19 +623,49 @@
     }
   }
 
-  // ---- Monitor en Vivo DolarApi Venezuela ----
+  // ---- Monitor en Vivo DolarApi Venezuela / Tasas Editables ----
+  function updateQuickRatesGap(sellVal, costVal) {
+    const gapEl = document.getElementById('dolarapi-gap-val');
+    if (!gapEl) return;
+    if (sellVal > 0 && costVal > 0) {
+      const diff = costVal - sellVal;
+      const pct = ((diff / sellVal) * 100).toFixed(1);
+      const sign = diff >= 0 ? '+' : '';
+      gapEl.textContent = `${sign}${pct}%`;
+      gapEl.title = `Diferencia: ${sign}${fmtNum(diff)} Bs (${sign}${pct}%)`;
+    } else {
+      gapEl.textContent = '--';
+      gapEl.title = '';
+    }
+  }
+
   function renderMarketRatesWidget() {
-    const mr = Store.state.marketRates || {};
+    const { marketRates: mr = {}, settings } = Store.state;
     const dot = document.getElementById('dolarapi-status-dot');
     const lbl = document.getElementById('dolarapi-updated-label');
     const icon = document.getElementById('icon-refresh-dolarapi');
     const bcvEl = document.getElementById('dolarapi-bcv-val');
     const parEl = document.getElementById('dolarapi-par-val');
-    const gapEl = document.getElementById('dolarapi-gap-val');
+    const quickSellInp = document.getElementById('quick-rate-sell');
+    const quickCostInp = document.getElementById('quick-rate-cost');
+    const useLiveBtn = document.getElementById('btn-rates-use-live');
     const settingsInfo = document.getElementById('settings-dolarapi-info');
 
     const bcv = Number(mr.oficial) || 0;
     const binance = Number(mr.binance) || Number(mr.paralelo) || 0;
+    const activeSell = Number(settings.sellRate) || bcv;
+    const activeCost = Number(settings.costRate) || binance;
+    const isManual = settings.autoRateMode === 'manual';
+
+    if (quickSellInp && document.activeElement !== quickSellInp) {
+      setMoneyInput(quickSellInp, activeSell);
+    }
+    if (quickCostInp && document.activeElement !== quickCostInp) {
+      setMoneyInput(quickCostInp, activeCost);
+    }
+    if (useLiveBtn) {
+      useLiveBtn.hidden = !isManual;
+    }
 
     if (bcvEl) bcvEl.textContent = bcv > 0 ? `${fmtNum(bcv)} Bs` : '-- Bs';
     if (parEl) {
@@ -643,18 +673,7 @@
       parEl.title = mr.binanceAsk ? `Binance P2P Venta: ${fmtNum(binance)} Bs · Compra: ${fmtNum(mr.binanceAsk)} Bs` : '';
     }
 
-    if (gapEl) {
-      if (bcv > 0 && binance > 0) {
-        const diff = binance - bcv;
-        const pct = ((diff / bcv) * 100).toFixed(1);
-        const sign = diff >= 0 ? '+' : '';
-        gapEl.textContent = `${sign}${pct}%`;
-        gapEl.title = `Diferencia: ${sign}${fmtNum(diff)} Bs (${sign}${pct}%)`;
-      } else {
-        gapEl.textContent = '--';
-        gapEl.title = '';
-      }
-    }
+    updateQuickRatesGap(activeSell, activeCost);
 
     if (icon) {
       icon.classList.toggle('animate-spin', mr.status === 'loading');
@@ -664,6 +683,9 @@
       if (mr.status === 'loading') {
         dot.className = 'w-2 h-2 rounded-full bg-warning animate-pulse shrink-0';
         lbl.textContent = 'Actualizando...';
+      } else if (isManual) {
+        dot.className = 'w-2 h-2 rounded-full bg-brand-orange shrink-0';
+        lbl.textContent = 'Manual';
       } else if (mr.status === 'live') {
         dot.className = 'w-2 h-2 rounded-full bg-success animate-pulse shrink-0';
         const refDate = mr.lastSyncAt || mr.paraleloDate || mr.oficialDate;
@@ -2577,7 +2599,69 @@
       }
     });
 
-    // Simulador de Dashboard
+    // Simulador de Dashboard y Tasas Editables del Día en Inicio
+    const quickSellEl = document.getElementById('quick-rate-sell');
+    const quickCostEl = document.getElementById('quick-rate-cost');
+    const onQuickRateInput = () => {
+      const sVal = parseMoney(quickSellEl?.value || 0);
+      const cVal = parseMoney(quickCostEl?.value || 0);
+      updateQuickRatesGap(sVal, cVal);
+      const calcDir = document.getElementById('calc-direction')?.value || 'USD_TO_VES';
+      if (calcDir === 'USD_TO_VES' && sVal > 0 && cVal > 0) {
+        setMoneyInput(document.getElementById('calc-sell-rate'), sVal);
+        setMoneyInput(document.getElementById('calc-cost-rate'), cVal);
+        updateDashboardCalculator();
+      }
+    };
+    const commitQuickRates = () => {
+      const sVal = parseMoney(quickSellEl?.value || 0);
+      const cVal = parseMoney(quickCostEl?.value || 0);
+      if (sVal <= 0 || cVal <= 0) {
+        if (sVal <= 0) setMoneyInput(quickSellEl, Store.state.settings.sellRate);
+        if (cVal <= 0) setMoneyInput(quickCostEl, Store.state.settings.costRate);
+        showToast('Las tasas deben ser mayores a cero.');
+        return;
+      }
+      const prevSell = Number(Store.state.settings.sellRate) || 0;
+      const prevCost = Number(Store.state.settings.costRate) || 0;
+      if (sVal === prevSell && cVal === prevCost && Store.state.settings.autoRateMode === 'manual') return;
+
+      Store.updateSettings({
+        autoRateMode: 'manual',
+        sellRate: sVal,
+        costRate: cVal
+      });
+      const calcDir = document.getElementById('calc-direction')?.value || 'USD_TO_VES';
+      const calcMeta = getPairMeta(calcDir);
+      setMoneyInput(document.getElementById('calc-sell-rate'), calcMeta.defaultSell);
+      setMoneyInput(document.getElementById('calc-cost-rate'), calcMeta.defaultCost);
+      updateDashboardCalculator();
+      if (UIState.currentView === 'cierre') populateSettingsForm();
+      showToast(`Tasas fijadas: Remesas Torres ${fmtNum(sVal)} · Binance P2P ${fmtNum(cVal)} Bs`);
+    };
+
+    [quickSellEl, quickCostEl].forEach((el) => {
+      el?.addEventListener('input', onQuickRateInput);
+      el?.addEventListener('blur', commitQuickRates);
+      el?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          el.blur();
+        }
+      });
+    });
+
+    document.getElementById('btn-rates-use-live')?.addEventListener('click', () => {
+      Store.updateSettings({ autoRateMode: 'bcv_paralelo' });
+      const calcDir = document.getElementById('calc-direction')?.value || 'USD_TO_VES';
+      const calcMeta = getPairMeta(calcDir);
+      setMoneyInput(document.getElementById('calc-sell-rate'), calcMeta.defaultSell);
+      setMoneyInput(document.getElementById('calc-cost-rate'), calcMeta.defaultCost);
+      updateDashboardCalculator();
+      if (UIState.currentView === 'cierre') populateSettingsForm();
+      refreshRatesFromApi({ showNotice: true });
+    });
+
     bindCurrencyPairSelectors('calc', syncDashboardCalculatorUI);
     ['calc-send', 'calc-sell-rate', 'calc-cost-rate'].forEach((id) => {
       document.getElementById(id)?.addEventListener('input', updateDashboardCalculator);
