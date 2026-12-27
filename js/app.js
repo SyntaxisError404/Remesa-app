@@ -971,9 +971,12 @@
     document.getElementById('reg-ref-out').value = '';
     document.getElementById('reg-notes').value = '';
     document.getElementById('reg-client-search').value = '';
+    const saveCliChk = document.getElementById('reg-save-client');
+    if (saveCliChk) saveCliChk.checked = false;
 
     syncRegisterAccountOptions();
     renderRegisterClientsList();
+    syncRegSaveClientToggle();
     updateRegisterCalculation();
   }
 
@@ -1098,6 +1101,17 @@
     const refOutLbl = document.getElementById('reg-ref-out-label');
     if (refInLbl) refInLbl.textContent = collected ? 'Referencia cobro (requerida)' : 'Referencia cobro (opcional · por cobrar)';
     if (refOutLbl) refOutLbl.textContent = paidOut ? 'Referencia pago (requerida)' : 'Referencia pago (opcional · por pagar)';
+  }
+
+  function syncRegSaveClientToggle() {
+    const wrap = document.getElementById('wrap-reg-save-client');
+    const chk = document.getElementById('reg-save-client');
+    if (!wrap || !chk) return;
+    const typedName = (document.getElementById('reg-client-name')?.value || '').trim().toLowerCase();
+    const alreadyExists = typedName && Store.state.clients.some((c) => c.name.trim().toLowerCase() === typedName);
+    const shouldShow = !UIState.selectedClientId && !alreadyExists;
+    wrap.hidden = !shouldShow;
+    if (!shouldShow) chk.checked = false;
   }
 
   function renderRegisterClientsList() {
@@ -2511,6 +2525,7 @@
           document.getElementById('reg-recipient-info').value =
             `${cli.recipientName} · ${cli.bank} ${cli.paymentMethod} (${cli.accountDetail})`;
           renderRegisterClientsList();
+          syncRegSaveClientToggle();
           updateRegisterCalculation();
         }
         return;
@@ -2754,6 +2769,7 @@
       if (cli && document.getElementById('reg-client-name').value.trim() !== cli.name) {
         UIState.selectedClientId = null;
       }
+      syncRegSaveClientToggle();
     });
     document.getElementById('reg-client-search')?.addEventListener('input', renderRegisterClientsList);
 
@@ -2770,11 +2786,54 @@
         return;
       }
       try {
+        let clientIdToUse = UIState.selectedClientId;
+        let savedNewClient = false;
+        const clientNameVal = document.getElementById('reg-client-name').value.trim();
+        const recipientInfoVal = document.getElementById('reg-recipient-info').value.trim();
+        const wantSaveClient = document.getElementById('reg-save-client')?.checked;
+
+        if (!clientIdToUse && wantSaveClient && clientNameVal) {
+          const existingByName = Store.state.clients.find((c) => c.name.trim().toLowerCase() === clientNameVal.toLowerCase());
+          if (existingByName) {
+            clientIdToUse = existingByName.id;
+          } else {
+            const parts = recipientInfoVal.split('·').map((s) => s.trim()).filter(Boolean);
+            const recName = parts.length > 1 ? parts[0] : (recipientInfoVal || clientNameVal);
+            const recDetail = parts.length > 1 ? parts.slice(1).join(' · ') : recipientInfoVal;
+            const lowerInfo = recipientInfoVal.toLowerCase();
+            const bankOpts = Array.from(document.querySelectorAll('#cli-bank option')).map((o) => o.value);
+            const methodOpts = Array.from(document.querySelectorAll('#cli-method option')).map((o) => o.value);
+            const matchedBank = bankOpts.find((b) => lowerInfo.includes(b.toLowerCase())) || 'Zelle / Otro';
+            const matchedMethod = methodOpts.find((m) => lowerInfo.includes(m.toLowerCase())) || 'Zelle / USDT';
+            let cleanDetail = recDetail;
+            if (matchedBank !== 'Zelle / Otro') {
+              cleanDetail = cleanDetail.replace(new RegExp(matchedBank.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'ig'), '');
+            }
+            if (matchedMethod !== 'Zelle / USDT') {
+              cleanDetail = cleanDetail.replace(new RegExp(matchedMethod.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'ig'), '');
+            }
+            cleanDetail = cleanDetail.replace(/^[\s·,\-()]+|[\s·,\-()]+$/g, '').trim() || recDetail;
+            const createdCli = Store.addOrUpdateClient({
+              name: clientNameVal,
+              recipientName: recName,
+              bank: matchedBank,
+              paymentMethod: matchedMethod,
+              accountDetail: cleanDetail
+            });
+            clientIdToUse = createdCli.id;
+            UIState.selectedClientId = createdCli.id;
+            savedNewClient = true;
+          }
+          const saveChk = document.getElementById('reg-save-client');
+          if (saveChk) saveChk.checked = false;
+          syncRegSaveClientToggle();
+        }
+
         const tx = Store.recordRemittance({
           direction: document.getElementById('reg-direction').value,
-          clientId: UIState.selectedClientId,
-          clientName: document.getElementById('reg-client-name').value,
-          recipientInfo: document.getElementById('reg-recipient-info').value,
+          clientId: clientIdToUse,
+          clientName: clientNameVal,
+          recipientInfo: recipientInfoVal,
           amountIn: parseMoney(document.getElementById('reg-amount-in').value),
           feeUsd: parseMoney(document.getElementById('reg-fee-usd').value),
           sellRate: parseMoney(document.getElementById('reg-sell-rate').value),
@@ -2787,7 +2846,9 @@
           refOut: document.getElementById('reg-ref-out').value,
           notes: document.getElementById('reg-notes').value
         });
-        showToast(`Asiento #${tx.id} guardado y saldos actualizados.`);
+        showToast(savedNewClient
+          ? `Asiento #${tx.id} guardado y cliente "${clientNameVal}" añadido al directorio.`
+          : `Asiento #${tx.id} guardado y saldos actualizados.`);
         UIState.previousView = 'inicio';
         navigateTo('detalle', { txId: tx.id });
       } catch (err) {
@@ -2885,6 +2946,7 @@
         document.getElementById('reg-recipient-info').value =
           `${saved.recipientName} · ${saved.bank} ${saved.paymentMethod} (${saved.accountDetail})`;
         renderRegisterClientsList();
+        syncRegSaveClientToggle();
       }
     });
 

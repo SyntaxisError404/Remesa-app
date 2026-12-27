@@ -956,6 +956,15 @@
                   placeholder="Ej. Carmen Rodríguez · Banesco Pago Móvil 0414-521-8821"
                   class="w-full bg-light-surface border border-light-outline rounded-md px-3.5 py-2.5 font-body text-body-md text-light-on-surface focus:border-brand-orange focus:ring-1 focus:ring-brand-orange">
               </label>
+              <label id="wrap-reg-save-client"
+                class="flex items-center justify-between gap-3 bg-light-surface rounded-md p-3 cursor-pointer border border-light-outline">
+                <div class="flex flex-col min-w-0">
+                  <span class="font-title text-body-sm font-semibold text-light-on-surface">Guardar este cliente en mi directorio</span>
+                  <span class="font-body text-[12px] text-light-on-surface-muted">Quedará listo para reutilizarlo en futuras remesas</span>
+                </div>
+                <input id="reg-save-client" type="checkbox"
+                  class="rounded text-brand-orange focus:ring-brand-orange h-5 w-5 shrink-0">
+              </label>
             </article>
           </section>
 
@@ -2000,7 +2009,7 @@
   <!-- Scripts de la Aplicación (sin CORS en file://) -->
   <script src="js/data.js?v=5"></script>
   <script src="js/store.js?v=10"></script>
-  <script src="js/app.js?v=29"></script>
+  <script src="js/app.js?v=30"></script>
 </body>
 
 </html>
